@@ -54,6 +54,9 @@ function formatTime(totalSeconds: number): string {
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+/** Left edge of the guidance column (Figma x); it runs from here to the page's right edge. */
+const GUIDE_X = 1059;
+
 export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenProps) {
     const [mode, setMode] = useState<Mode>("idle");
     const [seconds, setSeconds] = useState(0);
@@ -197,14 +200,19 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
                 </div>
             </Anchor>
 
-            {/* ── Guidance column ────────────────────────────────────────── */}
-            <Box x={1059} y={120} w={378} h={733} border={2} color={C.cream80} bg={C.bg} />
-            <Box x={1059} y={120} w={378} h={50} border={2} color={C.cream80} />
+            {/* ── Guidance column ────────────────────────────────────────────
+                One full-height section like Video 1's Requirements column (approved):
+                from the header line (y 88) down to the footer (y 974) and out to the
+                page's right edge, with no blank space around it. Its content keeps
+                Figma's spacing, moved up with the section's top (120 → 88). Submit
+                sits inside it, at the bottom. */}
+            <Box x={GUIDE_X} y={88} w={1440 - GUIDE_X} h={886} border={2} color={C.cream80} bg={C.bg} />
+            <Box x={GUIDE_X} y={88} w={1440 - GUIDE_X} h={50} border={2} color={C.cream80} />
             <Anchor at={1248}>
-                <Marker x={1089} y={135} w={9} h={21} />
-                <Label x={1131} y={131} size={24} color={C.cream80}>RECORD YOUR RESPONSE</Label>
+                <Marker x={1089} y={103} w={9} h={21} />
+                <Label x={1131} y={99} size={24} color={C.cream80}>RECORD YOUR RESPONSE</Label>
             </Anchor>
-            <div style={{ position: "absolute", top: 191, ...insetX(1059, 1437, 15, 6), display: "flex", flexDirection: "column", gap: 0 }}>
+            <div style={{ position: "absolute", top: 159, ...insetX(GUIDE_X, 1440, 15, 6), display: "flex", flexDirection: "column", gap: 0 }}>
                 {GUIDANCE.map(g => (
                     <div key={g} style={{ position: "relative", paddingLeft: 15 }}>
                         <span style={{ position: "absolute", left: 0, top: 5, width: 7, height: 19, background: C.cream80 }} />
@@ -213,13 +221,13 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
                 ))}
             </div>
 
-            <Box x={1059} y={355} w={378} h={50} border={2} color={C.cream80} />
+            <Box x={GUIDE_X} y={323} w={1440 - GUIDE_X} h={50} border={2} color={C.cream80} />
             <Anchor at={1248}>
-                <Marker x={1131} y={369} w={9} h={21} />
-                <Label x={1183} y={367} size={24} color={C.cream80}>TIPS LIST</Label>
+                <Marker x={1131} y={337} w={9} h={21} />
+                <Label x={1183} y={335} size={24} color={C.cream80}>TIPS LIST</Label>
             </Anchor>
-            <div style={{ ...abs(1081, 448, 334, 1), background: "rgba(105,15,35,0.27)" }} />
-            <div style={{ position: "absolute", top: 441, ...insetX(1059, 1437, 13, 6), display: "flex", flexDirection: "column", gap: 34 }}>
+            <div style={{ ...abs(1081, 416, 334, 1), background: "rgba(105,15,35,0.27)" }} />
+            <div style={{ position: "absolute", top: 409, ...insetX(GUIDE_X, 1440, 13, 6), display: "flex", flexDirection: "column", gap: 34 }}>
                 {TIPS.map(t => (
                     <div key={t} style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
                         <span style={{ ...text(32, C.cream90), lineHeight: "30px", width: 16, flex: "none" }}>♦</span>
@@ -259,9 +267,11 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
             </button>
             </Anchor>
 
-            {/* Own Figma size; same centre point as the main button on every other page */}
+            {/* Inside the guidance section, at its bottom: centred across the section
+                (approved), at the same height as the main button on every other page */}
             <ActionButton
                 label="Submit >" w={236} h={60} marker={{ x: 15.5, w: 13.68, h: 31.919 }} bg={C.bg}
+                centerX={(GUIDE_X + 1440) / 2}
                 disabled={!canSubmit} onClick={handleSubmit}
                 title={canSubmit ? undefined : "Record your response first"}
             />

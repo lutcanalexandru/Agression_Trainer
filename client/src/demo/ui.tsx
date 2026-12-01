@@ -174,17 +174,23 @@ interface ActionButtonProps {
     h: number;
     marker: { x: number; w: number; h: number };
     labelX?: number;
+    /**
+     * Figma x to centre on instead of the shared point, e.g. the middle of a
+     * column the button sits in (Record page). The height stays shared.
+     */
+    centerX?: number;
     onClick?: () => void;
     disabled?: boolean;
     title?: string;
     bg?: string;
 }
 
-export function ActionButton({ label, w, h, marker, labelX, onClick, disabled, title, bg }: ActionButtonProps) {
+export function ActionButton({ label, w, h, marker, labelX, centerX, onClick, disabled, title, bg }: ActionButtonProps) {
+    const cx = centerX ?? ACTION.cx;
     return (
-        <Anchor at={ACTION.anchor}>
+        <Anchor at={centerX ?? ACTION.anchor}>
             <ConsoleButton
-                x={ACTION.cx - w / 2} y={ACTION.cy - h / 2} w={w} h={h} label={label}
+                x={cx - w / 2} y={ACTION.cy - h / 2} w={w} h={h} label={label}
                 marker={marker} labelX={labelX} bg={bg}
                 onClick={onClick} disabled={disabled} title={title}
             />
