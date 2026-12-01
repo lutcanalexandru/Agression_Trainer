@@ -87,7 +87,7 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
             </Anchor>
 
             {/* Transcript */}
-            {L.transcriptBars.map((b, i) => <Box key={i} {...b} border={1} color={C.cream60} />)}
+            {L.transcriptBars.map((b, i) => <Box key={i} {...b} color={C.cream60} />)}
             <Anchor at={L.leftCenter}>
                 <Marker x={L.transcriptTitleX} y={735} w={15} h={27} />
                 <Label x={L.transcriptTitleX + 19} y={735} size={24}>VIDEO TRANSCRIPT</Label>
@@ -124,14 +124,16 @@ const LARGE = {
     grid: { x: 0, y: 88, w: LARGE_SPLIT, h: 633, cellW: 51.2, cellH: 45.125, line: 2, color: C.grid },
     window: { x: 36, y: 125, w: 792, h: 557 },
     rewind: { x: 717, y: 629 },
-    transcriptBars: [{ x: 0, y: 721, w: LARGE_SPLIT, h: 54 }],
+    transcriptBars: [{ x: 0, y: 721, w: LARGE_SPLIT, h: 54, border: 1 }],
     transcriptTitleX: 325,
     transcriptBox: { x: 0, y: 775, w: LARGE_SPLIT - 1, h: 199 },
     // 28 px (approved) so the longest (Livid) text fits the narrower transcript box.
     transcriptTextX: 45, transcriptTextY: 835, transcriptTextW: 800, transcriptSize: 28,
     record: { x: 975, y: 850 },
-    /** Centre of the video area (transcript title) and of the Requirements column (button, header status). */
-    leftCenter: 432, recordAnchor: 1152, statusCenter: 1152,
+    /** Centre of the video area (transcript title) and of the Requirements column (button). */
+    leftCenter: 432, recordAnchor: 1152,
+    /** Header status: centred at 3/4 of the Requirements column's width (864 + 0.75 × 576). */
+    statusCenter: LARGE_SPLIT + 0.75 * (1440 - LARGE_SPLIT),
 };
 
 const STANDARD = {
@@ -139,7 +141,8 @@ const STANDARD = {
     grid: { x: 0, y: 88, w: 730, h: 633, cellW: 36.5, cellH: 45.125, line: 2, color: C.gridFaint },
     window: { x: 27, y: 111, w: 676, h: 586 },
     rewind: { x: 575, y: 631 },
-    transcriptBars: [{ x: 0, y: 721, w: 730, h: 54 }, { x: 730, y: 722, w: 277, h: 54 }],
+    // The CURRENT STATS title bar (second) has the same 2 px border as the other HUD sections.
+    transcriptBars: [{ x: 0, y: 721, w: 730, h: 54, border: 1 }, { x: 730, y: 721, w: 277, h: 54, border: 2 }],
     transcriptTitleX: 250,
     transcriptBox: { x: 0, y: 775, w: 730, h: 199 },
     // 24 px instead of Figma's 32 px so the longest (Livid) text fits the
@@ -147,8 +150,8 @@ const STANDARD = {
     transcriptTextX: 41, transcriptTextY: 810, transcriptTextW: 683, transcriptSize: 24,
     record: { x: 1052, y: 850 },
     leftCenter: 365, recordAnchor: 1223.5,
-    /** Centre of the HUD column (x 730 → 1440); the header status sits over it. */
-    statusCenter: 1085,
+    /** Header status: centred at 3/4 of the HUD column's width (730 + 0.75 × 710). */
+    statusCenter: 730 + 0.75 * 710,
 };
 
 // ─── Pieces ───────────────────────────────────────────────────────────────────
@@ -373,6 +376,9 @@ function hudSlot(x0: number, x1: number, y: number, h: number): React.CSSPropert
     return { position: "absolute", top: y + HUD_PAD, height: h - 2 * HUD_PAD, ...insetX(x0, x1, HUD_PAD, HUD_PAD) };
 }
 
+/** hud-sphere.png is 4000 px wide with the sphere spanning 3022 px of it (transparent margin). */
+const SPHERE_ZOOM = 4000 / 3022;
+
 /** Pages 2–4 right column (decorative HUD panels from the prototype). */
 function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
     const bar = (x: number, y: number, h = 26) => <Marker key={`${x}-${y}`} x={x} y={y} w={12} h={h} color={C.cream80} />;
@@ -390,7 +396,9 @@ function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
                 <img src={hudTerrain} alt="" style={{ ...fitImage("contain"), opacity: 0.92 }} />
             </div>
             <div style={hudSlot(1125, 1440, 88, 343)}>
-                <img src={hudSphere} alt="" style={fitImage("contain")} />
+                {/* The PNG has a transparent margin around the sphere; zoom past it so the
+                    sphere itself fills the section (it still never overflows) */}
+                <img src={hudSphere} alt="" style={{ ...fitImage("contain"), transform: `scale(${SPHERE_ZOOM})` }} />
             </div>
 
             <Anchor at={730}>
