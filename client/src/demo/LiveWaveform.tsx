@@ -10,6 +10,9 @@
 //     dash relative to the strongest band at that moment): the
 //     centre dashes follow the low (strongest) voice frequencies, the outer ones
 //     the higher frequencies, so the wave is tallest in the middle while speaking.
+//   • The outer ends of the row (STATIC_EDGE on each side) always stay flat
+//     dashes; only the middle part reacts. The same frequency range is packed
+//     into fewer dashes, so neighbouring dashes differ more (sharper contrast).
 //   • Silence (or no clip) = a flat, static dotted line.
 //
 // `analyser` comes from FaceMedia (VideoScreen.tsx), which routes the voice
@@ -33,6 +36,8 @@ const SHAPE_CONTRAST = 1.6;
 /** Frequency bins used, centre → edge (bin 2 ≈ 90 Hz … bin 100 ≈ 4.7 kHz at 48 kHz / fftSize 1024). */
 const FIRST_BIN = 2;
 const BIN_SPAN = 98;
+/** Share of the dashes at EACH end that never move (a flat lead-in / lead-out). */
+const STATIC_EDGE = 0.15;
 /** Smoothing per frame: dashes rise quickly and fall back more slowly. */
 const RISE = 0.55;
 const FALL = 0.18;
@@ -75,6 +80,9 @@ export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
             // 2. Shape: frequency energy per dash, relative to the strongest band (0 … 1).
             let volume = 0;
             const shape = new Array<number>(count).fill(0);
+            // Only dashes first … last - 1 react; the ends stay flat.
+            const first = Math.round(count * STATIC_EDGE);
+            const last = Math.max(first + 1, count - first);
             const a = analyserRef.current;
             if (a) {
                 if (!wave || wave.length !== a.fftSize) wave = new Float32Array(a.fftSize);
@@ -86,14 +94,15 @@ export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
                 for (let i = 0; i < wave.length; i++) sum += wave[i] * wave[i];
                 volume = Math.min(1, Math.sqrt(sum / wave.length) / FULL_RMS);
 
-                const half = count / 2;
+                const half = (last - first) / 2;
+                const centre = first + half;
                 let peak = 0;
                 let floor = 255;
-                for (let i = 0; i < count; i++) {
-                    // Distance from the centre, 0 … 1; the two halves read neighbouring
-                    // bins so the wave is not a mirror image.
-                    const fromCentre = Math.abs(i + 0.5 - half) / half;
-                    const side = i < half ? 0 : 1;
+                for (let i = first; i < last; i++) {
+                    // Distance from the centre of the active part, 0 … 1; the two halves
+                    // read neighbouring bins so the wave is not a mirror image.
+                    const fromCentre = Math.abs(i + 0.5 - centre) / half;
+                    const side = i < centre ? 0 : 1;
                     const bin = Math.min(spectrum.length - 1, FIRST_BIN + 2 * Math.floor(fromCentre * BIN_SPAN / 2) + side);
                     shape[i] = spectrum[bin];
                     if (shape[i] > peak) peak = shape[i];
@@ -101,12 +110,13 @@ export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
                 }
                 // Spread the bands between the weakest (0) and strongest (1) of this moment.
                 const range = Math.max(1, peak - floor);
-                for (let i = 0; i < count; i++) shape[i] = Math.pow((shape[i] - floor) / range, SHAPE_CONTRAST);
+                for (let i = first; i < last; i++) shape[i] = Math.pow((shape[i] - floor) / range, SHAPE_CONTRAST);
             }
 
             // Target height per dash = volume × its share; eased so dashes rise and drop smoothly.
             for (let i = 0; i < count; i++) {
-                const target = Math.max(MIN_LEVEL, volume * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape[i]));
+                const active = i >= first && i < last;
+                const target = active ? Math.max(MIN_LEVEL, volume * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape[i])) : MIN_LEVEL;
                 const k = target > heights[i] ? RISE : FALL;
                 heights[i] += (target - heights[i]) * k;
             }

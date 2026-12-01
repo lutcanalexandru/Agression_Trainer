@@ -113,8 +113,11 @@ export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
                 <p style={{ ...abs(779, 734, 641), ...text(26, C.cream) }}>Review the details about your performance.</p>
             </Anchor>
             <FingerprintPanel />
-            {/* Same size and spot as the main button on every other page */}
-            <ActionButton label="GET DETAILS >" onClick={onDetails} />
+            {/* Own Figma size; same centre point as the main button on every other page */}
+            <ActionButton
+                label="GET DETAILS >" w={300} h={74} marker={{ x: 18, w: 15, h: 35 }} labelX={52}
+                onClick={onDetails}
+            />
 
             <SessionFooter />
         </Screen>

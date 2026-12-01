@@ -130,8 +130,11 @@ export function DetailsScreen({ index, onSelect, onBack, showTryAgain, onTryAgai
             <FingerprintPanel />
 
             {showTryAgain && (
-                // Same size and spot as the main button on every other page
-                <ActionButton label="TRY AGAIN >" onClick={onTryAgain} />
+                // Own Figma size; same centre point as the main button on every other page
+                <ActionButton
+                    label="TRY AGAIN >" w={300} h={74} marker={{ x: 21, w: 15, h: 35 }} labelX={64}
+                    onClick={onTryAgain}
+                />
             )}
 
             <BackButton onClick={onBack} />

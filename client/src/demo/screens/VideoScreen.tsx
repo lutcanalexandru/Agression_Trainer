@@ -97,9 +97,10 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
 
             {large ? <RequirementsPanel analyser={analyser} /> : <HudPanels analyser={analyser} />}
 
-            {/* Same size and spot as the main button on every other page */}
+            {/* Own Figma size; same centre point as the main button on every other page */}
             <ActionButton
-                label="RECORD ANSWER >" disabled={!ended} onClick={onRecord}
+                label="RECORD ANSWER >" w={354} h={87} marker={{ x: 25, w: 15, h: 35 }} labelX={64}
+                disabled={!ended} onClick={onRecord}
                 title={ended ? undefined : "Watch the video first"}
             />
 
@@ -128,8 +129,8 @@ const LARGE = {
     transcriptTextX: 45, transcriptTextY: 835, transcriptTextW: 800, transcriptSize: 28,
     /** Centre of the video area (transcript title). */
     leftCenter: 432,
-    /** Header status: centred at 3/4 of the Requirements column's width (864 + 0.75 × 576). */
-    statusCenter: LARGE_SPLIT + 0.75 * (1440 - LARGE_SPLIT),
+    /** Header status: centred at 3/5 of the Requirements column's width (864 + 0.6 × 576). */
+    statusCenter: LARGE_SPLIT + 0.6 * (1440 - LARGE_SPLIT),
 };
 
 const STANDARD = {
@@ -145,8 +146,8 @@ const STANDARD = {
     // narrower transcript box (approved).
     transcriptTextX: 41, transcriptTextY: 810, transcriptTextW: 683, transcriptSize: 24,
     leftCenter: 365,
-    /** Header status: centred at 3/4 of the HUD column's width (730 + 0.75 × 710). */
-    statusCenter: 730 + 0.75 * 710,
+    /** Header status: centred at 3/5 of the HUD column's width (730 + 0.6 × 710). */
+    statusCenter: 730 + 0.6 * 710,
 };
 
 // ─── Pieces ───────────────────────────────────────────────────────────────────

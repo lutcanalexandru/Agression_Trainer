@@ -159,28 +159,33 @@ export function ConsoleButton({
 
 /**
  * The main bottom-right action of a page: RECORD ANSWER (Videos 1–4), Submit
- * (Record), GET DETAILS (Results) and TRY AGAIN (Details). One shared size and
- * spot on every page (approved), so the button never jumps between pages:
- * 330 × 76 (a little smaller than Figma's 354 × 87), centred where RECORD ANSWER
- * sits on Videos 2–4 (x 1223.5) and just above the footer. The label is centred
- * in the space after the red marker, so long labels start right after it.
+ * (Record), GET DETAILS (Results) and TRY AGAIN (Details). Each keeps its own
+ * Figma size, label and marker, but all share ONE centre point (approved): the
+ * centre of RECORD ANSWER on Videos 2–4 (Figma x 1229, y 893.5, anchored at
+ * x 1223.5 like that page). So the button never jumps between pages; a smaller
+ * button simply sits in the middle of where the bigger one is.
  */
-const ACTION = { center: 1223.5, y: 864, w: 330, h: 76 };
+const ACTION = { anchor: 1223.5, cx: 1229, cy: 893.5 };
 
 interface ActionButtonProps {
     label: string;
+    /** The button's own size from its Figma page. */
+    w: number;
+    h: number;
+    marker: { x: number; w: number; h: number };
+    labelX?: number;
     onClick?: () => void;
     disabled?: boolean;
     title?: string;
     bg?: string;
 }
 
-export function ActionButton({ label, onClick, disabled, title, bg }: ActionButtonProps) {
+export function ActionButton({ label, w, h, marker, labelX, onClick, disabled, title, bg }: ActionButtonProps) {
     return (
-        <Anchor at={ACTION.center}>
+        <Anchor at={ACTION.anchor}>
             <ConsoleButton
-                x={ACTION.center - ACTION.w / 2} y={ACTION.y} w={ACTION.w} h={ACTION.h} label={label}
-                marker={{ x: 22, w: 15, h: 33 }} bg={bg}
+                x={ACTION.cx - w / 2} y={ACTION.cy - h / 2} w={w} h={h} label={label}
+                marker={marker} labelX={labelX} bg={bg}
                 onClick={onClick} disabled={disabled} title={title}
             />
         </Anchor>

@@ -259,9 +259,9 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
             </button>
             </Anchor>
 
-            {/* Same size and spot as the main button on every other page */}
+            {/* Own Figma size; same centre point as the main button on every other page */}
             <ActionButton
-                label="Submit >" bg={C.bg}
+                label="Submit >" w={236} h={60} marker={{ x: 15.5, w: 13.68, h: 31.919 }} bg={C.bg}
                 disabled={!canSubmit} onClick={handleSubmit}
                 title={canSubmit ? undefined : "Record your response first"}
             />
