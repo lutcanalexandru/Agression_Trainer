@@ -43,7 +43,7 @@ export function DetailsScreen({ index, onSelect, onBack, showTryAgain, onTryAgai
 
     return (
         <Screen>
-            <AppHeader status="REVIEW YOUR RESULTS" statusMarkerX={1052} statusTextX={1088} statusY={27} />
+            <AppHeader status="REVIEW YOUR RESULTS" statusMarkerX={1052} statusTextX={1088} statusY={27} statusCenter={1085} />
 
             {/* Column headers */}
             <Box x={0} y={88} w={730} h={54} border={1} color={C.cream60} />

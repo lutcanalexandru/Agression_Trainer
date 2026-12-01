@@ -47,7 +47,7 @@ function segmentColor(level: number): string {
 export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
     return (
         <Screen>
-            <AppHeader status="REVIEW YOUR RESULTS" statusMarkerX={1052} statusTextX={1088} statusY={27} />
+            <AppHeader status="REVIEW YOUR RESULTS" statusMarkerX={1052} statusTextX={1088} statusY={27} statusCenter={1085} />
 
             {/* ── Chart ──────────────────────────────────────────────────── */}
             <Box x={0} y={88} w={732} h={54} border={2} color={C.cream60} />

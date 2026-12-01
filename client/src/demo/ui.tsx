@@ -7,7 +7,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { C, FONT } from "./theme.ts";
-import { abs, absFixed, fitImage, sxOff, text } from "./layout.ts";
+import { abs, absFixed, fitImage, sx, sxOff, text } from "./layout.ts";
 import { useTypewriter } from "./hooks.ts";
 import logoAudioLines from "./assets/figma/logo-audio-lines.svg";
 import fingerprintImg from "./assets/figma/fingerprint.png";
@@ -181,10 +181,12 @@ interface HeaderProps {
     statusTextX: number;
     statusY: number;
     statusColor?: string;
+    /** Figma x of the centre of the section below the status; the status is centred over it. */
+    statusCenter: number;
 }
 
 export function AppHeader({
-    variant = "small", status, statusSize = 32, statusMarkerX, statusTextX, statusY, statusColor = C.cream,
+    variant = "small", status, statusSize = 32, statusMarkerX, statusTextX, statusY, statusColor = C.cream, statusCenter,
 }: HeaderProps) {
     const large = variant === "large";
     return (
@@ -210,11 +212,15 @@ export function AppHeader({
                         </>
                     )}
                 </Anchor>
-                {/* Status (e.g. "VIDEO: 1"): exact size, kept at the right edge as in Figma */}
-                <Anchor at={1440}>
-                    <Marker x={statusMarkerX} y={statusY} w={15} h={39} />
-                    <Label x={statusTextX} y={statusY} size={statusSize} color={statusColor}>{status}</Label>
-                </Anchor>
+                {/* Status (e.g. "VIDEO: 1"): exact size, centred over the section below it (approved);
+                    marker-to-text gap as in Figma */}
+                <div style={{
+                    position: "absolute", left: sx(statusCenter), top: statusY, transform: "translateX(-50%)",
+                    display: "flex", alignItems: "flex-start", gap: statusTextX - statusMarkerX - 15, whiteSpace: "nowrap",
+                }}>
+                    <span style={{ width: 15, height: 39, background: C.red, flex: "none" }} />
+                    <span style={text(statusSize, statusColor)}>{status}</span>
+                </div>
             </div>
             <div style={{ ...abs(0, 0, 1440, 88), border: `2px solid ${C.cream80}`, pointerEvents: "none" }} />
         </>

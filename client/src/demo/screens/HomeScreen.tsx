@@ -37,7 +37,7 @@ export function HomeScreen({ onAccept, initialPopupOpen = false }: HomeScreenPro
 
     return (
         <Screen outer>
-            <AppHeader status="INITIALIZING..." statusMarkerX={1080} statusTextX={1106} statusY={45} statusColor={C.white} />
+            <AppHeader status="INITIALIZING..." statusMarkerX={1080} statusTextX={1106} statusY={45} statusColor={C.white} statusCenter={1080} />
 
             {/* Headline + introduction: exact Figma size, centred in the left half */}
             <Anchor at={400}>

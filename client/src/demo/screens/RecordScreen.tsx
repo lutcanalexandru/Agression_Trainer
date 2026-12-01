@@ -128,7 +128,7 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
         <Screen outer>
             <AppHeader
                 variant="large" status={`RESPONSE: ${responseNumber}`} statusSize={36}
-                statusMarkerX={1100} statusTextX={1140} statusY={22}
+                statusMarkerX={1100} statusTextX={1140} statusY={22} statusCenter={1248}
             />
 
             {/* ── Camera preview ─────────────────────────────────────────── */}

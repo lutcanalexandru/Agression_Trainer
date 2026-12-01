@@ -27,11 +27,11 @@ import { getFaceMedia } from "../faceVideos.ts";
 import type { FaceMediaInfo } from "../faceVideos.ts";
 import { getGifDurationMs } from "../gifDuration.ts";
 import { GifPlayer } from "../GifPlayer.tsx";
+import { LiveWaveform } from "../LiveWaveform.tsx";
 import { RewindLoadingScreen } from "./LoadingScreens.tsx";
 import rewindIcon from "../assets/figma/rewind-icon.png";
 import hudTerrain from "../assets/figma/hud-terrain.png";
 import hudSphere from "../assets/figma/hud-sphere.png";
-import hudWaveform from "../assets/figma/hud-waveform.png";
 
 interface VideoScreenProps {
     clip: ClipData;
@@ -46,6 +46,8 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
     const [ended, setEnded] = useState(face.visual === null);
     const [rewinding, setRewinding] = useState(false);
     const [playKey, setPlayKey] = useState(0);
+    // Web Audio analyser of the playing voice clip; drives the live VOLUME LEVELS wave.
+    const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
 
     if (rewinding) {
         return <RewindLoadingScreen onDone={() => { setRewinding(false); setPlayKey(k => k + 1); }} />;
@@ -59,6 +61,7 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
             <AppHeader
                 variant={large ? "large" : "small"} status={`VIDEO: ${videoNumber}`} statusSize={36}
                 statusMarkerX={L.status.markerX} statusTextX={L.status.textX} statusY={L.status.y}
+                statusCenter={L.statusCenter}
             />
 
             <Grid {...L.grid} />
@@ -67,7 +70,7 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
                 ≈ 92 % of the height), so a gap stays around it and the grid shows through; on wide
                 screens it becomes wider rather than square */}
             <Box {...L.window} border={4} color={C.cream60} style={{ overflow: "hidden" }}>
-                <FaceMedia key={playKey} face={face} onEnded={() => setEnded(true)} />
+                <FaceMedia key={playKey} face={face} onEnded={() => setEnded(true)} onAnalyser={setAnalyser} />
             </Box>
             {/* Replay: on the window's bottom-right corner */}
             <Anchor at={L.window.x + L.window.w}>
@@ -90,10 +93,9 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
                 <Label x={L.transcriptTitleX + 19} y={735} size={24}>VIDEO TRANSCRIPT</Label>
             </Anchor>
             <Box {...L.transcriptBox} border={2} color={C.cream60} />
-            <Marker x={20} y={L.transcriptTextY} w={13} h={32} color={C.cream80} />
             <Transcript key={playKey} text={face.transcript} x={L.transcriptTextX} y={L.transcriptTextY} w={L.transcriptTextW} size={L.transcriptSize} />
 
-            {large ? <RequirementsPanel /> : <HudPanels />}
+            {large ? <RequirementsPanel analyser={analyser} /> : <HudPanels analyser={analyser} />}
 
             <Anchor at={L.recordAnchor}>
                 <ConsoleButton
@@ -111,18 +113,25 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
 
 // ─── Layout constants (Figma coordinates) ─────────────────────────────────────
 
+/**
+ * Video 1. The Requirements column takes 40 % of the page width (x 864 → 1440,
+ * approved), so the video area is 0 → 864. The window keeps Figma's share of
+ * that area (about 92 % of its width, 4 % margins), so the grid shows around it.
+ */
+const LARGE_SPLIT = 864;
 const LARGE = {
     status: { markerX: 1132, textX: 1172, y: 24 },
-    grid: { x: 0, y: 88, w: 1024, h: 633, cellW: 51.2, cellH: 45.125, line: 2, color: C.grid },
-    window: { x: 42, y: 125, w: 939, h: 557 },
-    rewind: { x: 870, y: 629 },
-    transcriptBars: [{ x: 0, y: 721, w: 1024, h: 54 }],
-    transcriptTitleX: 405,
-    transcriptBox: { x: 0, y: 775, w: 1023, h: 199 },
-    transcriptTextX: 45, transcriptTextY: 835, transcriptTextW: 959, transcriptSize: 32,
-    record: { x: 1058, y: 850 },
-    /** Centre of the left area (video window, transcript title) and of the right column (button). */
-    leftCenter: 512, recordAnchor: 1232,
+    grid: { x: 0, y: 88, w: LARGE_SPLIT, h: 633, cellW: 51.2, cellH: 45.125, line: 2, color: C.grid },
+    window: { x: 36, y: 125, w: 792, h: 557 },
+    rewind: { x: 717, y: 629 },
+    transcriptBars: [{ x: 0, y: 721, w: LARGE_SPLIT, h: 54 }],
+    transcriptTitleX: 325,
+    transcriptBox: { x: 0, y: 775, w: LARGE_SPLIT - 1, h: 199 },
+    // 28 px (approved) so the longest (Livid) text fits the narrower transcript box.
+    transcriptTextX: 45, transcriptTextY: 835, transcriptTextW: 800, transcriptSize: 28,
+    record: { x: 975, y: 850 },
+    /** Centre of the video area (transcript title) and of the Requirements column (button, header status). */
+    leftCenter: 432, recordAnchor: 1152, statusCenter: 1152,
 };
 
 const STANDARD = {
@@ -138,6 +147,8 @@ const STANDARD = {
     transcriptTextX: 41, transcriptTextY: 810, transcriptTextW: 683, transcriptSize: 24,
     record: { x: 1052, y: 850 },
     leftCenter: 365, recordAnchor: 1223.5,
+    /** Centre of the HUD column (x 730 → 1440); the header status sits over it. */
+    statusCenter: 1085,
 };
 
 // ─── Pieces ───────────────────────────────────────────────────────────────────
@@ -149,9 +160,17 @@ const STANDARD = {
  *          No voice clip → the GIF plays one loop (length read from the file).
  *   MP4  → (per-clip override) plays with its own sound.
  */
-function FaceMedia({ face, onEnded }: { face: FaceMediaInfo; onEnded: () => void }) {
+function FaceMedia({ face, onEnded, onAnalyser }: {
+    face: FaceMediaInfo;
+    onEnded: () => void;
+    /** Receives the analyser of the voice clip once it starts playing (null when gone). */
+    onAnalyser: (a: AnalyserNode | null) => void;
+}) {
     const videoEl = useRef<HTMLVideoElement | null>(null);
     const audioEl = useRef<HTMLAudioElement | null>(null);
+    const audioGraph = useRef<{ ctx: AudioContext; analyser: AnalyserNode } | null>(null);
+    const analyserCb = useRef(onAnalyser);
+    useEffect(() => { analyserCb.current = onAnalyser; }, [onAnalyser]);
     const endedRef = useRef(onEnded);
     const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const doneRef = useRef(false);
@@ -180,17 +199,45 @@ function FaceMedia({ face, onEnded }: { face: FaceMediaInfo; onEnded: () => void
         });
     }, []);
 
-    // Stop the voice clip and timers when leaving the page / rewinding.
+    // Stop the voice clip, timers and audio graph when leaving the page / rewinding.
     useEffect(() => () => {
         clearTimeout(timerRef.current);
         audioEl.current?.pause();
+        if (audioGraph.current) {
+            audioGraph.current.ctx.close().catch(() => undefined);
+            audioGraph.current = null;
+            analyserCb.current(null);
+        }
     }, []);
+
+    /**
+     * Routes the voice clip through Web Audio so the live sound wave can read its
+     * loudness. Created on first play (a user gesture has already happened), once
+     * per audio element. If it fails, the voice simply plays without the wave.
+     */
+    const connectAnalyser = (a: HTMLAudioElement) => {
+        if (audioGraph.current) return;
+        try {
+            const ctx = new AudioContext();
+            const source = ctx.createMediaElementSource(a);
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 1024;
+            source.connect(analyser);
+            analyser.connect(ctx.destination);
+            ctx.resume().catch(() => undefined);
+            audioGraph.current = { ctx, analyser };
+            analyserCb.current(analyser);
+        } catch (e) {
+            console.warn("[VideoScreen] live sound wave unavailable:", e);
+        }
+    };
 
     /** Called when the first GIF frame is on screen. */
     const startVoice = () => {
         const a = audioEl.current;
         if (face.audio && a) {
             a.currentTime = 0;
+            connectAnalyser(a);
             a.play().catch(() => finish());
             return;
         }
@@ -243,6 +290,16 @@ function FaceMedia({ face, onEnded }: { face: FaceMediaInfo; onEnded: () => void
     );
 }
 
+/** Left edge of the cream bars that start each transcript line (Figma x 20). */
+const TRANSCRIPT_BAR_X = 20;
+/** Separates the Dutch line from the English line in the transcript text (faceVideos.ts). */
+const LINE_BREAK = String.fromCharCode(10);
+
+/**
+ * The voice clip's transcript, typed out. The Dutch line and the English
+ * translation are separate paragraphs, each starting with its own #EEEECC bar
+ * (approved), so the two languages are easy to tell apart.
+ */
 function Transcript({ text: full, x, y, w, size }: { text: string; x: number; y: number; w: number; size: number }) {
     const shown = useTypewriter(full, 40);
     const boxRef = useRef<HTMLDivElement | null>(null);
@@ -251,37 +308,60 @@ function Transcript({ text: full, x, y, w, size }: { text: string; x: number; y:
         const el = boxRef.current;
         if (el) el.scrollTop = el.scrollHeight;
     }, [shown]);
+    const pad = x - TRANSCRIPT_BAR_X;
+    // Line 1 = Dutch, line 2 = English; the English bar appears when its text starts typing.
+    const lines = shown.split(LINE_BREAK);
     return (
-        <div ref={boxRef} className="at-scroll" style={{ ...abs(x, y, w, 966 - y), overflowY: "auto" }}>
-            <p style={{ ...text(size, C.cream), whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{shown}</p>
+        <div ref={boxRef} className="at-scroll" style={{
+            ...abs(TRANSCRIPT_BAR_X, y, w + pad, 966 - y), overflowY: "auto",
+            display: "flex", flexDirection: "column", gap: 10,
+        }}>
+            {lines.map((line, i) => (
+                <div key={i} style={{ position: "relative", paddingLeft: pad }}>
+                    {/* Bar as tall as one text line, so the Dutch and English bars stay visibly separate */}
+                    <span style={{ position: "absolute", left: 0, top: Math.round(size * 0.08), width: 13, height: Math.round(size * 1.05), background: C.cream80 }} />
+                    <p style={{ ...text(size, C.cream), whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{line}</p>
+                </div>
+            ))}
         </div>
     );
 }
 
-/** Page 1 right column. */
-function RequirementsPanel() {
+/** Page 1 right column: Requirements (40 % of the page) + live VOLUME LEVELS wave. */
+function RequirementsPanel({ analyser }: { analyser: AnalyserNode | null }) {
+    const x0 = LARGE_SPLIT;
     const items = [
-        "Watch the video.",
-        "Proceed to record your response.",
-        "Submit your recording.",
-        "Repeat until the end of the Simulation.",
+        "Watch the video to get the context of the aggressive encounter to get the details",
+        "Analyze the problem, and proceed to recording your response to the individual",
+        "Repeat this process until you have reached the end of the Simulation",
+        "Review your results and analyze the offered Feedback",
     ];
     return (
         <>
-            <Box x={1024} y={88} w={416} h={80} border={1} color={C.cream80} />
-            <Box x={1024} y={88} w={416} h={886} border={2} color={C.cream70} />
-            {/* Heading keeps its size at the column's left; the list uses the column's width (Figma margins) */}
-            <Anchor at={1024}>
-                <Marker x={1045} y={111} w={15} h={35} />
-                <Label x={1077} y={110} size={32}>{"REQUIREMENTS >"}</Label>
+            <Box x={x0} y={88} w={1440 - x0} h={80} border={1} color={C.cream80} />
+            <Box x={x0} y={88} w={1440 - x0} h={886} border={2} color={C.cream70} />
+            {/* Heading keeps its size at the column's left; the list uses the column's width */}
+            <Anchor at={x0}>
+                <Marker x={x0 + 21} y={111} w={15} h={35} />
+                <Label x={x0 + 53} y={110} size={32}>{"REQUIREMENTS >"}</Label>
             </Anchor>
-            <div style={{ position: "absolute", top: 192, ...insetX(1024, 1440, 21, 34), display: "flex", flexDirection: "column", gap: 29 }}>
+            <div style={{ position: "absolute", top: 190, ...insetX(x0, 1440, 21, 30), display: "flex", flexDirection: "column", gap: 22 }}>
                 {items.map(t => (
-                    <div key={t} style={{ position: "relative", paddingLeft: 19 }}>
-                        <span style={{ position: "absolute", left: 0, top: 6, width: 7, height: 19, background: C.cream80 }} />
-                        <p style={{ ...text(24, C.cream), whiteSpace: "normal" }}>{t}</p>
+                    <div key={t} style={{ position: "relative", paddingLeft: 21 }}>
+                        <span style={{ position: "absolute", left: 0, top: 7, width: 8, height: 22, background: C.cream80 }} />
+                        <p style={{ ...text(28, C.cream), lineHeight: 1.2, whiteSpace: "normal" }}>{t}</p>
                     </div>
                 ))}
+            </div>
+
+            {/* VOLUME LEVELS: live sound wave of the voice clip, between the list and RECORD ANSWER */}
+            <Box x={x0} y={590} w={1440 - x0} h={54} border={1} color={C.cream80} />
+            <Anchor at={x0}>
+                <Marker x={x0 + 41} y={603} w={15} h={27} />
+                <Label x={x0 + 70} y={603} size={24}>VOLUME LEVELS</Label>
+            </Anchor>
+            <div style={hudSlot(x0, 1440, 644, 190)}>
+                <LiveWaveform analyser={analyser} />
             </div>
         </>
     );
@@ -294,7 +374,7 @@ function hudSlot(x0: number, x1: number, y: number, h: number): React.CSSPropert
 }
 
 /** Pages 2–4 right column (decorative HUD panels from the prototype). */
-function HudPanels() {
+function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
     const bar = (x: number, y: number, h = 26) => <Marker key={`${x}-${y}`} x={x} y={y} w={12} h={h} color={C.cream80} />;
     return (
         <>
@@ -317,8 +397,9 @@ function HudPanels() {
                 <Marker x={771} y={449} w={15} h={27} />
                 <Label x={800} y={449} size={24}>VOLUME LEVELS</Label>
             </Anchor>
+            {/* Live sound wave of the voice clip (approved) */}
             <div style={hudSlot(730, 1440, 494, 227)}>
-                <img src={hudWaveform} alt="" style={{ ...fitImage("contain"), opacity: 0.74 }} />
+                <LiveWaveform analyser={analyser} />
             </div>
 
             <Anchor at={730}>
