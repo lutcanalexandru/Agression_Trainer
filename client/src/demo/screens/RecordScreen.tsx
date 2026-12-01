@@ -16,7 +16,7 @@
 import { useEffect, useRef, useState } from "react";
 import { C } from "../theme.ts";
 import { abs, insetX, text } from "../layout.ts";
-import { Anchor, AppHeader, Box, ConsoleButton, Grid, Label, Marker, Screen, SessionFooter } from "../ui.tsx";
+import { Anchor, AppHeader, Box, ActionButton, Grid, Label, Marker, Screen, SessionFooter } from "../ui.tsx";
 import recPlay from "../assets/figma/rec-play.svg";
 import recBracket from "../assets/figma/rec-bracket.png";
 import recCamera from "../assets/figma/rec-camera.svg";
@@ -259,14 +259,12 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
             </button>
             </Anchor>
 
-            <Anchor at={1248}>
-                <ConsoleButton
-                    x={1113} y={872} w={236} h={60} label="Submit >" bg={C.bg}
-                    marker={{ x: 15.5, w: 13.68, h: 31.919 }}
-                    disabled={!canSubmit} onClick={handleSubmit}
-                    title={canSubmit ? undefined : "Record your response first"}
-                />
-            </Anchor>
+            {/* Same size and spot as the main button on every other page */}
+            <ActionButton
+                label="Submit >" bg={C.bg}
+                disabled={!canSubmit} onClick={handleSubmit}
+                title={canSubmit ? undefined : "Record your response first"}
+            />
 
             <SessionFooter />
         </Screen>

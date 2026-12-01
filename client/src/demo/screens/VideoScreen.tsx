@@ -22,7 +22,7 @@ import type { ClipData } from "@ar-training/shared";
 import { C } from "../theme.ts";
 import { abs, fitImage, insetX, text } from "../layout.ts";
 import { useTypewriter } from "../hooks.ts";
-import { Anchor, AppHeader, Box, ConsoleButton, Cursor, Grid, Label, Marker, Screen, SessionFooter } from "../ui.tsx";
+import { ActionButton, Anchor, AppHeader, Box, Cursor, Grid, Label, Marker, Screen, SessionFooter } from "../ui.tsx";
 import { getFaceMedia } from "../faceVideos.ts";
 import type { FaceMediaInfo } from "../faceVideos.ts";
 import { getGifDurationMs } from "../gifDuration.ts";
@@ -97,14 +97,11 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
 
             {large ? <RequirementsPanel analyser={analyser} /> : <HudPanels analyser={analyser} />}
 
-            <Anchor at={L.recordAnchor}>
-                <ConsoleButton
-                    {...L.record} w={354} h={87} label="RECORD ANSWER >"
-                    marker={{ x: 25, w: 15, h: 35 }} labelX={64}
-                    disabled={!ended} onClick={onRecord}
-                    title={ended ? undefined : "Watch the video first"}
-                />
-            </Anchor>
+            {/* Same size and spot as the main button on every other page */}
+            <ActionButton
+                label="RECORD ANSWER >" disabled={!ended} onClick={onRecord}
+                title={ended ? undefined : "Watch the video first"}
+            />
 
             <SessionFooter />
         </Screen>
@@ -129,9 +126,8 @@ const LARGE = {
     transcriptBox: { x: 0, y: 775, w: LARGE_SPLIT - 1, h: 199 },
     // 28 px (approved) so the longest (Livid) text fits the narrower transcript box.
     transcriptTextX: 45, transcriptTextY: 835, transcriptTextW: 800, transcriptSize: 28,
-    record: { x: 975, y: 850 },
-    /** Centre of the video area (transcript title) and of the Requirements column (button). */
-    leftCenter: 432, recordAnchor: 1152,
+    /** Centre of the video area (transcript title). */
+    leftCenter: 432,
     /** Header status: centred at 3/4 of the Requirements column's width (864 + 0.75 × 576). */
     statusCenter: LARGE_SPLIT + 0.75 * (1440 - LARGE_SPLIT),
 };
@@ -148,8 +144,7 @@ const STANDARD = {
     // 24 px instead of Figma's 32 px so the longest (Livid) text fits the
     // narrower transcript box (approved).
     transcriptTextX: 41, transcriptTextY: 810, transcriptTextW: 683, transcriptSize: 24,
-    record: { x: 1052, y: 850 },
-    leftCenter: 365, recordAnchor: 1223.5,
+    leftCenter: 365,
     /** Header status: centred at 3/4 of the HUD column's width (730 + 0.75 × 710). */
     statusCenter: 730 + 0.75 * 710,
 };

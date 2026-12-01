@@ -157,6 +157,36 @@ export function ConsoleButton({
     );
 }
 
+/**
+ * The main bottom-right action of a page: RECORD ANSWER (Videos 1–4), Submit
+ * (Record), GET DETAILS (Results) and TRY AGAIN (Details). One shared size and
+ * spot on every page (approved), so the button never jumps between pages:
+ * 330 × 76 (a little smaller than Figma's 354 × 87), centred where RECORD ANSWER
+ * sits on Videos 2–4 (x 1223.5) and just above the footer. The label is centred
+ * in the space after the red marker, so long labels start right after it.
+ */
+const ACTION = { center: 1223.5, y: 864, w: 330, h: 76 };
+
+interface ActionButtonProps {
+    label: string;
+    onClick?: () => void;
+    disabled?: boolean;
+    title?: string;
+    bg?: string;
+}
+
+export function ActionButton({ label, onClick, disabled, title, bg }: ActionButtonProps) {
+    return (
+        <Anchor at={ACTION.center}>
+            <ConsoleButton
+                x={ACTION.center - ACTION.w / 2} y={ACTION.y} w={ACTION.w} h={ACTION.h} label={label}
+                marker={{ x: 22, w: 15, h: 33 }} bg={bg}
+                onClick={onClick} disabled={disabled} title={title}
+            />
+        </Anchor>
+    );
+}
+
 /** "<BACK" button (Figma "Back Button"). Only used on the Details pages. */
 export function BackButton({ onClick }: { onClick: () => void }) {
     return (

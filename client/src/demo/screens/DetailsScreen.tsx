@@ -16,7 +16,7 @@
 import { C } from "../theme.ts";
 import { abs, insetX, text } from "../layout.ts";
 import {
-    Anchor, AppHeader, BackButton, Box, ConsoleButton, FingerprintPanel, Label, Marker, Screen, SessionFooter, TypedParagraphs,
+    Anchor, AppHeader, BackButton, Box, ActionButton, ConsoleButton, FingerprintPanel, Label, Marker, Screen, SessionFooter, TypedParagraphs,
 } from "../ui.tsx";
 import { CRITERIA } from "../resultsData.ts";
 import detailsConsole from "../assets/figma/details-console.png";
@@ -130,12 +130,8 @@ export function DetailsScreen({ index, onSelect, onBack, showTryAgain, onTryAgai
             <FingerprintPanel />
 
             {showTryAgain && (
-                <Anchor at={1440}>
-                    <ConsoleButton
-                        x={1044} y={840} w={300} h={74} label="TRY AGAIN >"
-                        marker={{ x: 21, w: 15, h: 35 }} labelX={64} onClick={onTryAgain}
-                    />
-                </Anchor>
+                // Same size and spot as the main button on every other page
+                <ActionButton label="TRY AGAIN >" onClick={onTryAgain} />
             )}
 
             <BackButton onClick={onBack} />

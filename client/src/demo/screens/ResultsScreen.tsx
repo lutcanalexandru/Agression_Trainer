@@ -14,7 +14,7 @@
 import { C } from "../theme.ts";
 import { abs, insetX, sxOff, text } from "../layout.ts";
 import {
-    Anchor, AppHeader, Box, ConsoleButton, FingerprintPanel, Grid, Label, Marker, Screen, SessionFooter, TypedParagraphs,
+    Anchor, AppHeader, Box, ActionButton, FingerprintPanel, Grid, Label, Marker, Screen, SessionFooter, TypedParagraphs,
 } from "../ui.tsx";
 import { CRITERIA } from "../resultsData.ts";
 
@@ -113,12 +113,8 @@ export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
                 <p style={{ ...abs(779, 734, 641), ...text(26, C.cream) }}>Review the details about your performance.</p>
             </Anchor>
             <FingerprintPanel />
-            <Anchor at={1440}>
-                <ConsoleButton
-                    x={1055} y={840} w={300} h={74} label="GET DETAILS >"
-                    marker={{ x: 18, w: 15, h: 35 }} labelX={52} onClick={onDetails}
-                />
-            </Anchor>
+            {/* Same size and spot as the main button on every other page */}
+            <ActionButton label="GET DETAILS >" onClick={onDetails} />
 
             <SessionFooter />
         </Screen>
