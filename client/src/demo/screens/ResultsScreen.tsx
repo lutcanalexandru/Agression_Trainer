@@ -38,11 +38,17 @@ const CELL_H = (COL_H - 4) / 10;
 const COL_BORDER = 2;
 const DIVIDER = 2;
 /**
- * Empty space between a grade block and its cell's outline, the same on all
- * four sides and in every column (approved). Exact pixels: it does not stretch
- * with the screen width, so the block always sits centred in its cell.
+ * Empty space between a grade block and its cell's outline, the same in every
+ * column (approved). Exact pixels: it does not stretch with the screen width,
+ * so the block always sits centred in its cell. The sides get more space than
+ * the top and bottom so the blocks are slimmer (approved).
  */
-const SEG_PAD = 6;
+const SEG_PAD_Y = 6;
+const SEG_PAD_X = 16;
+/** Scale numbers next to each column ("10-" … "1-"): size and gap to the column. */
+const SCALE_SIZE = 24;
+const SCALE_W = 48;
+const SCALE_GAP = 4;
 
 /** 1–2 dark red · 3–4 red · 5–6 light red · 7–8 cream · 9–10 bright cream. */
 function segmentColor(level: number): string {
@@ -92,11 +98,11 @@ export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
                 return (
                     <div key={c.short}>
                         <Box x={x} y={775} w={i === 1 ? 182 : 183} h={199} border={1} color={C.cream60} />
-                        {/* Name at the cell's left edge, score centred in the cell */}
-                        <Anchor at={x}>
-                            <Marker x={x + 7} y={796} w={11} h={22} />
-                            <Label x={[25, 206, 392, 572][i]} y={795} size={20}>{c.short}:</Label>
-                        </Anchor>
+                        {/* Name (marker + text) centred in the cell, bigger: 24 px (was 20) */}
+                        <div style={{ ...abs(x, 784, i === 1 ? 182 : 183, 46), display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                            <span style={{ width: 11, height: 24, background: C.red, flex: "none" }} />
+                            <span style={text(24, C.cream)}>{c.short}:</span>
+                        </div>
                         {/* Score: bigger (56 px, was 40), centred in the space under the name */}
                         <div style={{ ...abs(x, 826, i === 1 ? 182 : 183, 148), display: "flex", alignItems: "center", justifyContent: "center" }}>
                             <span style={text(56, C.cream)}>{`${c.score}/10`}</span>
@@ -144,21 +150,25 @@ function ChartColumn({ x, w, level }: { x: number; w: number; level: number }) {
                 return (
                     <div key={lvl}>
                         {row > 0 && <div style={{ ...abs(x + 1, cellTop - 1, w - 2, 2), background: C.cream60 }} />}
-                        {/* Grade block: fills the cell's inside minus SEG_PAD on every side */}
+                        {/* Grade block: fills the cell's inside minus SEG_PAD_X / SEG_PAD_Y */}
                         {lvl <= level && (
                             <div style={{
                                 position: "absolute",
-                                left: sxOff(x, COL_BORDER + SEG_PAD),
-                                width: `calc(${w}px * var(--kx, 1) - ${2 * (COL_BORDER + SEG_PAD)}px)`,
-                                top: cellTop + DIVIDER / 2 + SEG_PAD,
-                                height: CELL_H - DIVIDER - 2 * SEG_PAD,
+                                left: sxOff(x, COL_BORDER + SEG_PAD_X),
+                                width: `calc(${w}px * var(--kx, 1) - ${2 * (COL_BORDER + SEG_PAD_X)}px)`,
+                                top: cellTop + DIVIDER / 2 + SEG_PAD_Y,
+                                height: CELL_H - DIVIDER - 2 * SEG_PAD_Y,
                                 background: segmentColor(lvl),
                             }} />
                         )}
-                        {/* Scale label: exact gap to the column's left edge */}
-                        <span style={{ position: "absolute", left: sxOff(x, lvl === 10 ? -33 : -30), top: cellTop + (CELL_H - 27) / 2, ...text(20, "rgba(238,238,204,0.88)") }}>
-                            {`${lvl}-`}
-                        </span>
+                        {/* Scale number: right-aligned against the column's left edge, centred on its row */}
+                        <div style={{
+                            position: "absolute", left: sxOff(x, -(SCALE_W + SCALE_GAP)), width: SCALE_W,
+                            top: cellTop, height: CELL_H,
+                            display: "flex", alignItems: "center", justifyContent: "flex-end",
+                        }}>
+                            <span style={text(SCALE_SIZE, "rgba(238,238,204,0.88)")}>{`${lvl}-`}</span>
+                        </div>
                     </div>
                 );
             })}

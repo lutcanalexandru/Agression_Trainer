@@ -64,9 +64,10 @@ export function injectGlobalStyles(): void {
     const style = document.createElement("style");
     style.textContent = `
         @keyframes at-blink { 50% { opacity: 0; } }
-        .at-btn { cursor: pointer; transition: outline-color 120ms, opacity 120ms; outline: 1px solid transparent; outline-offset: 3px; }
-        /* Hover: a slight outline in the border colour (#EEEECC at 80%); the background never changes. */
-        .at-btn:hover:not(:disabled) { outline-color: rgba(238,238,204,0.8); }
+        .at-btn { cursor: pointer; transition: outline-color 120ms, opacity 120ms; outline: 2px solid transparent; outline-offset: 3px; }
+        /* Hover: a 2 px outline in the full border colour (#EEEECC), thicker and brighter than
+           the old 1 px at 80 % so it is easy to notice; the background never changes. */
+        .at-btn:hover:not(:disabled) { outline-color: #eeeecc; }
         .at-btn:disabled { cursor: not-allowed; opacity: 0.35; }
         .at-scroll { scrollbar-width: thin; scrollbar-color: rgba(238,238,204,0.4) transparent; }
         .at-scroll::-webkit-scrollbar { width: 6px; }
