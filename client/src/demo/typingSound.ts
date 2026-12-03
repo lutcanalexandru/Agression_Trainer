@@ -1,13 +1,15 @@
 // =============================================================================
-// typingSound — a digital, futuristic "text printing on screen" sound
-// (approved), played by useTypewriter (hooks.ts) for every character that is
-// typed out on a page. Modelled on the style of the "computer text typing on
-// screen" effect the user picked (Uppbeat); synthesised here with the Web
-// Audio API, so no sound file is needed:
+// typingSound — a soft digital "text printing on screen" sound (approved),
+// played by useTypewriter (hooks.ts) for every character that is typed out on
+// a page. Synthesised with the Web Audio API, so no sound file is needed.
 //
-//   • a short, soft digital "blip": a square-wave tone, rounded off by a
-//     low-pass filter, that drops a little in pitch as it fades (a chirp);
-//   • a faint high "data" sparkle on top of it.
+// "Less click" version (user request): each character is a soft, rounded
+// digital "bip" rather than a tick:
+//   • it fades in over a few milliseconds instead of starting at full volume
+//     (an instant start is what makes the "click");
+//   • a triangle tone (rounder than a square wave) with a quiet sine an octave
+//     below it for body, gently low-pass filtered;
+//   • a small pitch drop as it fades, and a soft tail.
 //
 // Each character picks one note from a small set (BLIP_NOTES), so a run of
 // characters sounds like a computer printing data, not one repeated beep.
@@ -22,21 +24,21 @@
 // =============================================================================
 
 /** Overall loudness (0–1). Kept low so it sits under the rest of the app. */
-const VOLUME = 0.07;
+const VOLUME = 0.1;
 /** Blips closer together than this are skipped: at most ~18 a second (approved pace). */
 const MIN_GAP_S = 0.055;
-/** Length of one blip, in seconds. */
-const BLIP_S = 0.045;
-/** Notes the blips pick from, in Hz (a pentatonic set around 600–1000 Hz). */
-const BLIP_NOTES = [587, 659, 784, 880, 988];
-/** How far each blip's pitch drops while it fades (0.12 = 12 % lower at the end). */
-const CHIRP_DROP = 0.12;
-/** Low-pass cut-off that softens the square wave, in Hz. */
-const SOFTEN_HZ = 2600;
-/** The high "data" sparkle: pitch in Hz, length in seconds, loudness relative to VOLUME. */
-const SPARKLE_HZ = 3800;
-const SPARKLE_S = 0.012;
-const SPARKLE_LEVEL = 0.35;
+/** Fade-in time, in seconds: long enough that there is no click at the start. */
+const ATTACK_S = 0.008;
+/** Total length of one blip, in seconds (fade-in + soft tail). */
+const BLIP_S = 0.07;
+/** Notes the blips pick from, in Hz (a pentatonic set around 520–880 Hz). */
+const BLIP_NOTES = [523, 587, 659, 784, 880];
+/** How far each blip's pitch drops while it fades (0.06 = 6 % lower at the end). */
+const CHIRP_DROP = 0.06;
+/** Loudness of the sine an octave below, relative to the main tone. */
+const BODY_LEVEL = 0.5;
+/** Low-pass cut-off that keeps the tone soft, in Hz. */
+const SOFTEN_HZ = 1800;
 
 let ctx: AudioContext | null = null;
 let lastBlip = 0;
@@ -81,31 +83,39 @@ export function playTypeClick(): void {
  * playTypeClick, and lets the sound be rendered offline (e.g. to preview it).
  */
 export function scheduleBlip(c: BaseAudioContext, dest: AudioNode, t: number): void {
-    // Digital blip: square tone → low-pass → fast fade, pitch dropping slightly.
     const note = BLIP_NOTES[Math.floor(Math.random() * BLIP_NOTES.length)];
-    const blip = c.createOscillator();
-    blip.type = "square";
-    blip.frequency.setValueAtTime(note, t);
-    blip.frequency.exponentialRampToValueAtTime(note * (1 - CHIRP_DROP), t + BLIP_S);
+    const end = t + BLIP_S;
+
+    // Shared soft envelope: fade in (no click), then a smooth exponential tail.
+    const envelope = c.createGain();
+    envelope.gain.setValueAtTime(0, t);
+    envelope.gain.linearRampToValueAtTime(VOLUME, t + ATTACK_S);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, end);
     const soften = c.createBiquadFilter();
     soften.type = "lowpass";
     soften.frequency.value = SOFTEN_HZ;
-    const blipGain = c.createGain();
-    blipGain.gain.setValueAtTime(0.0001, t);
-    blipGain.gain.exponentialRampToValueAtTime(VOLUME, t + 0.003);
-    blipGain.gain.exponentialRampToValueAtTime(0.0001, t + BLIP_S);
-    blip.connect(soften).connect(blipGain).connect(dest);
-    blip.start(t);
-    blip.stop(t + BLIP_S);
+    soften.Q.value = 0.5;
+    soften.connect(envelope).connect(dest);
 
-    // High "data" sparkle: a tiny sine ping on top.
-    const sparkle = c.createOscillator();
-    sparkle.type = "sine";
-    sparkle.frequency.value = SPARKLE_HZ + Math.random() * 600;
-    const sparkleGain = c.createGain();
-    sparkleGain.gain.setValueAtTime(VOLUME * SPARKLE_LEVEL, t);
-    sparkleGain.gain.exponentialRampToValueAtTime(0.0001, t + SPARKLE_S);
-    sparkle.connect(sparkleGain).connect(dest);
-    sparkle.start(t);
-    sparkle.stop(t + SPARKLE_S);
+    // Main tone: triangle, with a small pitch drop as it fades.
+    const tone = c.createOscillator();
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(note, t);
+    tone.frequency.exponentialRampToValueAtTime(note * (1 - CHIRP_DROP), end);
+    tone.connect(soften);
+
+    // Body: a quiet sine an octave below.
+    const body = c.createOscillator();
+    body.type = "sine";
+    body.frequency.setValueAtTime(note / 2, t);
+    body.frequency.exponentialRampToValueAtTime((note / 2) * (1 - CHIRP_DROP), end);
+    const bodyGain = c.createGain();
+    bodyGain.gain.value = BODY_LEVEL;
+    body.connect(bodyGain).connect(soften);
+
+    // Stop a moment after the tail has faded, so the end is silent too.
+    for (const osc of [tone, body]) {
+        osc.start(t);
+        osc.stop(end + 0.01);
+    }
 }
