@@ -24,13 +24,13 @@ interface ResultsScreenProps {
     onDetails: () => void;
 }
 
-/** Chart columns from the prototype — one per criterion, in CRITERIA order. */
-const COLUMNS = [
-    { x: 54, w: 92 },
-    { x: 232, w: 89 },
-    { x: 410, w: 88 },
-    { x: 588, w: 88 },
-];
+/**
+ * Chart columns, one per criterion, in CRITERIA order. Slimmer than Figma's
+ * 88–92 (approved): all 78 wide, each centred where its Figma column was
+ * (centres 100, 276.5, 454, 632), so they hug the slimmer grade blocks.
+ */
+const COL_W = 78;
+const COLUMNS = [100, 276.5, 454, 632].map(centre => ({ x: centre - COL_W / 2, w: COL_W }));
 const COL_Y = 188;
 const COL_H = 492;
 const CELL_H = (COL_H - 4) / 10;
@@ -38,13 +38,12 @@ const CELL_H = (COL_H - 4) / 10;
 const COL_BORDER = 2;
 const DIVIDER = 2;
 /**
- * Empty space between a grade block and its cell's outline, the same in every
- * column (approved). Exact pixels: it does not stretch with the screen width,
- * so the block always sits centred in its cell. The sides get more space than
- * the top and bottom so the blocks are slimmer (approved).
+ * Empty space between a grade block and its cell's outline: the same on all
+ * four sides and in every column (approved). Exact pixels: it does not stretch
+ * with the screen width, so the block always sits centred in its cell. The
+ * blocks are slim because the columns themselves are slim (COL_W).
  */
-const SEG_PAD_Y = 6;
-const SEG_PAD_X = 16;
+const SEG_PAD = 6;
 /** Scale numbers next to each column ("10-" … "1-"): size and gap to the column. */
 const SCALE_SIZE = 24;
 const SCALE_W = 48;
@@ -124,10 +123,11 @@ export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
 
             {/* ── Details call-to-action ─────────────────────────────────── */}
             <Box x={731} y={721} w={709} h={57} border={2} color={C.cream80} />
-            <Anchor at={731}>
-                <Marker x={750} y={735} w={15} h={27} />
-                <p style={{ ...abs(779, 734, 641), ...text(26, C.cream) }}>Review the details about your performance.</p>
-            </Anchor>
+            {/* Renamed to "Review details" (approved); marker + text centred in the bar */}
+            <div style={{ ...abs(731, 721, 709, 57), display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
+                <span style={{ width: 15, height: 27, background: C.red, flex: "none" }} />
+                <span style={text(26, C.cream)}>Review details</span>
+            </div>
             <FingerprintPanel />
             {/* Own Figma size; same centre point as the main button on every other page */}
             <ActionButton
@@ -150,14 +150,14 @@ function ChartColumn({ x, w, level }: { x: number; w: number; level: number }) {
                 return (
                     <div key={lvl}>
                         {row > 0 && <div style={{ ...abs(x + 1, cellTop - 1, w - 2, 2), background: C.cream60 }} />}
-                        {/* Grade block: fills the cell's inside minus SEG_PAD_X / SEG_PAD_Y */}
+                        {/* Grade block: fills the cell's inside minus SEG_PAD on every side */}
                         {lvl <= level && (
                             <div style={{
                                 position: "absolute",
-                                left: sxOff(x, COL_BORDER + SEG_PAD_X),
-                                width: `calc(${w}px * var(--kx, 1) - ${2 * (COL_BORDER + SEG_PAD_X)}px)`,
-                                top: cellTop + DIVIDER / 2 + SEG_PAD_Y,
-                                height: CELL_H - DIVIDER - 2 * SEG_PAD_Y,
+                                left: sxOff(x, COL_BORDER + SEG_PAD),
+                                width: `calc(${w}px * var(--kx, 1) - ${2 * (COL_BORDER + SEG_PAD)}px)`,
+                                top: cellTop + DIVIDER / 2 + SEG_PAD,
+                                height: CELL_H - DIVIDER - 2 * SEG_PAD,
                                 background: segmentColor(lvl),
                             }} />
                         )}
