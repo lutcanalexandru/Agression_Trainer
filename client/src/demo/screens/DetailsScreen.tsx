@@ -9,8 +9,9 @@
 //   • TRY AGAIN > is on the last (Overall Effectiveness) page only, until the
 //     user has viewed all four pages — then it appears on every page.
 //
-// Scores, grades and the criterion texts are SAMPLE DATA (resultsData.ts); the
-// AI debrief from the backend is appended below the criterion text.
+// Scores, grades and the criterion texts are SAMPLE DATA (resultsData.ts). The
+// Detailed Stat Breakdown shows only the criterion's own text from the
+// prototype (approved): the AI debrief is shown on the Results page only.
 // =============================================================================
 
 import { C } from "../theme.ts";
@@ -29,17 +30,15 @@ interface DetailsScreenProps {
     onBack: () => void;
     showTryAgain: boolean;
     onTryAgain: () => void;
-    /** AI debrief paragraphs (from the backend). */
-    debrief: string[];
 }
 
 const HEADER_Y = [142, 303, 460, 621];
 const ROW_Y = [198, 357, 516, 678];
 const ROW_H = [105, 105, 105, 98];
 
-export function DetailsScreen({ index, onSelect, onBack, showTryAgain, onTryAgain, debrief }: DetailsScreenProps) {
+export function DetailsScreen({ index, onSelect, onBack, showTryAgain, onTryAgain }: DetailsScreenProps) {
     const criterion = CRITERIA[index];
-    const paragraphs = [...criterion.detail, ...debrief];
+    const paragraphs = criterion.detail;
 
     return (
         <Screen>

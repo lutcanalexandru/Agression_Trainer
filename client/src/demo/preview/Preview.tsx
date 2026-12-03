@@ -178,7 +178,6 @@ export function Preview() {
                 onBack={() => go("results")}
                 showTryAgain={index === 3 || viewed.every(Boolean)}
                 onTryAgain={() => { setViewed([false, false, false, false]); go("boot"); }}
-                debrief={MOCK_DEBRIEF}
             />;
             break;
         }

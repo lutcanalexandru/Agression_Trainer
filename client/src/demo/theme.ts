@@ -36,6 +36,8 @@ export const C = {
     seg2:        "#7b191a",
     seg3:        "#b43536",
     seg4:        "#c9ba89",
+    /** Grades 9–10: a brighter cream in the same colour family as 7–8. */
+    seg5:        "#ecdfa8",
 } as const;
 
 export const FONT = "'Share Tech Mono', ui-monospace, monospace";

@@ -34,14 +34,23 @@ const COLUMNS = [
 const COL_Y = 188;
 const COL_H = 492;
 const CELL_H = (COL_H - 4) / 10;
-const SEG_W = 67.609;
-const SEG_H = 32.125;
+/** Column outline width, cell divider width (Figma). */
+const COL_BORDER = 2;
+const DIVIDER = 2;
+/**
+ * Empty space between a grade block and its cell's outline, the same on all
+ * four sides and in every column (approved). Exact pixels: it does not stretch
+ * with the screen width, so the block always sits centred in its cell.
+ */
+const SEG_PAD = 6;
 
+/** 1–2 dark red · 3–4 red · 5–6 light red · 7–8 cream · 9–10 bright cream. */
 function segmentColor(level: number): string {
     if (level <= 2) return C.seg1;
     if (level <= 4) return C.seg2;
     if (level <= 6) return C.seg3;
-    return C.seg4;
+    if (level <= 8) return C.seg4;
+    return C.seg5;
 }
 
 export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
@@ -88,9 +97,10 @@ export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
                             <Marker x={x + 7} y={796} w={11} h={22} />
                             <Label x={[25, 206, 392, 572][i]} y={795} size={20}>{c.short}:</Label>
                         </Anchor>
-                        <Anchor at={x + 91.5}>
-                            <Label x={[48, 230, 413, 596][i]} y={863} size={40}>{`${c.score}/10`}</Label>
-                        </Anchor>
+                        {/* Score: bigger (56 px, was 40), centred in the space under the name */}
+                        <div style={{ ...abs(x, 826, i === 1 ? 182 : 183, 148), display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <span style={text(56, C.cream)}>{`${c.score}/10`}</span>
+                        </div>
                     </div>
                 );
             })}
@@ -134,8 +144,16 @@ function ChartColumn({ x, w, level }: { x: number; w: number; level: number }) {
                 return (
                     <div key={lvl}>
                         {row > 0 && <div style={{ ...abs(x + 1, cellTop - 1, w - 2, 2), background: C.cream60 }} />}
+                        {/* Grade block: fills the cell's inside minus SEG_PAD on every side */}
                         {lvl <= level && (
-                            <div style={{ ...abs(x + 13, cellTop + (CELL_H - SEG_H) / 2, SEG_W, SEG_H), background: segmentColor(lvl) }} />
+                            <div style={{
+                                position: "absolute",
+                                left: sxOff(x, COL_BORDER + SEG_PAD),
+                                width: `calc(${w}px * var(--kx, 1) - ${2 * (COL_BORDER + SEG_PAD)}px)`,
+                                top: cellTop + DIVIDER / 2 + SEG_PAD,
+                                height: CELL_H - DIVIDER - 2 * SEG_PAD,
+                                background: segmentColor(lvl),
+                            }} />
                         )}
                         {/* Scale label: exact gap to the column's left edge */}
                         <span style={{ position: "absolute", left: sxOff(x, lvl === 10 ? -33 : -30), top: cellTop + (CELL_H - 27) / 2, ...text(20, "rgba(238,238,204,0.88)") }}>

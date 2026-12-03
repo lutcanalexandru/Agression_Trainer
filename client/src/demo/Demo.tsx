@@ -191,7 +191,6 @@ export function Demo() {
                     onBack={() => setReview({ page: "results" })}
                     showTryAgain={review.index === 3 || allViewed}
                     onTryAgain={handleRestart}
-                    debrief={debrief}
                 />;
             }
             return <ResultsScreen breakdown={debrief} onDetails={() => openDetails(0)} />;
