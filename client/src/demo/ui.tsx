@@ -331,7 +331,7 @@ export function Cursor({ w = 9, h = 22, color = C.cream80, style }: { w?: number
  * Typewriter text split into paragraphs; each paragraph gets the cream
  * channel marker on its left, as in the Results / Details breakdown panels.
  */
-export function TypedParagraphs({ paragraphs, size, msPerChar = 18, markerW = 11, markerH = 29, gap = 28, color = C.cream }: {
+export function TypedParagraphs({ paragraphs, size, msPerChar = 32, markerW = 11, markerH = 29, gap = 28, color = C.cream }: {
     paragraphs: string[]; size: number; msPerChar?: number; markerW?: number; markerH?: number; gap?: number; color?: string;
 }) {
     const SEP = "\u0000";

@@ -33,7 +33,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({ onAccept, initialPopupOpen = false }: HomeScreenProps) {
     const [popupOpen, setPopupOpen] = useState(initialPopupOpen);
-    const intro = useTypewriter(INTRO_TEXT, 22);
+    const intro = useTypewriter(INTRO_TEXT, 38);
 
     return (
         <Screen outer>
@@ -102,9 +102,13 @@ export function HomeScreen({ onAccept, initialPopupOpen = false }: HomeScreenPro
 
 // ─── Camera permission popup (Figma "Alert PopUp") ────────────────────────────
 
+const POPUP_TEXT = "The following sequence requires access to your camera to record your response.\nDo you accept?";
+
 function CameraPopup({ onCancel, onAccept }: { onCancel: () => void; onAccept: () => void }) {
     const X = (1440 - 1073) / 2;
     const Y = (1024 - 448) / 2;
+    // The question types out when the popup opens (approved).
+    const question = useTypewriter(POPUP_TEXT, 35);
     return (
         <div role="dialog" aria-modal="true" style={{ ...abs(X, Y, 1073, 448), background: C.bg, border: `3px solid ${C.cream80}` }}>
             {/* Children are positioned inside the 3 px border, so subtract it from the Figma offsets. */}
@@ -114,9 +118,9 @@ function CameraPopup({ onCancel, onAccept }: { onCancel: () => void; onAccept: (
                  style={{ position: "absolute", left: sxOff(74, 44), top: 26, width: "calc(919px * var(--kx, 1) - 88px)", height: 35 }} />
             <img src={popupBarRight} alt="" width={44} height={35} style={{ position: "absolute", left: sxOff(993, -44), top: 26, width: 44, height: 35 }} />
             <img src={popupWarning} alt="" style={{ position: "absolute", left: "calc(50% - 65px)", top: 61, width: 130, height: 114, objectFit: "contain", opacity: 0.8 }} />
-            <p style={{ ...abs(536.5 - 3 - 459.5, 183, 919, 107), ...text(32, C.white), whiteSpace: "normal", textAlign: "center" }}>
-                The following sequence requires access to your camera to record your response.
-                <br />Do you accept?
+            <p style={{ ...abs(536.5 - 3 - 459.5, 183, 919, 107), ...text(32, C.white), whiteSpace: "pre-wrap", textAlign: "center" }}>
+                {question}
+                {question.length < POPUP_TEXT.length && <Cursor w={14} h={30} />}
             </p>
             <ConsoleButton
                 x={210} y={318} w={259} h={66} label="Not yet." onClick={onCancel}

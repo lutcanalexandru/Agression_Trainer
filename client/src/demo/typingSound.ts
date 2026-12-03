@@ -15,12 +15,17 @@
 // the first click or key press unlocks it.
 // =============================================================================
 
-/** Overall loudness (0–1). Kept low so it sits under the voice clips. */
-const VOLUME = 0.12;
-/** Clicks closer together than this are skipped (fast typing stays a rattle, not a buzz). */
-const MIN_GAP_S = 0.035;
-/** Length of one click, in seconds. */
-const CLICK_S = 0.028;
+/** Overall loudness (0–1). Kept low; a touch higher than before since low clicks sound quieter. */
+const VOLUME = 0.15;
+/** Clicks closer together than this are skipped: at most ~18 clicks a second (slower, approved). */
+const MIN_GAP_S = 0.055;
+/** Length of one click, in seconds (a little longer, for a deeper "clack"). */
+const CLICK_S = 0.04;
+/** Pitch of the tick and of the thump, in Hz: base + random spread (lower, approved). */
+const TICK_HZ = 1000;
+const TICK_SPREAD_HZ = 500;
+const THUMP_HZ = 70;
+const THUMP_SPREAD_HZ = 25;
 
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
@@ -69,8 +74,8 @@ export function playTypeClick(): void {
     tick.buffer = noise;
     const band = c.createBiquadFilter();
     band.type = "bandpass";
-    band.frequency.value = 2400 + Math.random() * 1400;
-    band.Q.value = 1.4;
+    band.frequency.value = TICK_HZ + Math.random() * TICK_SPREAD_HZ;
+    band.Q.value = 1.1;
     const tickGain = c.createGain();
     tickGain.gain.setValueAtTime(VOLUME, now);
     tickGain.gain.exponentialRampToValueAtTime(0.0001, now + CLICK_S);
@@ -81,9 +86,9 @@ export function playTypeClick(): void {
     // Terminal "thump": a short, low square blip under the tick.
     const thump = c.createOscillator();
     thump.type = "square";
-    thump.frequency.value = 140 + Math.random() * 40;
+    thump.frequency.value = THUMP_HZ + Math.random() * THUMP_SPREAD_HZ;
     const thumpGain = c.createGain();
-    thumpGain.gain.setValueAtTime(VOLUME * 0.25, now);
+    thumpGain.gain.setValueAtTime(VOLUME * 0.35, now);
     thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + CLICK_S * 0.8);
     thump.connect(thumpGain).connect(c.destination);
     thump.start(now);

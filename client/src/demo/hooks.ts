@@ -39,6 +39,24 @@ export function useTypewriter(full: string, msPerChar = 28, onDone?: () => void)
     return full.slice(0, count);
 }
 
+/**
+ * Types a list of lines one after another (used on the first Record page).
+ * Returns, per line, the part typed so far, or null if typing hasn't reached
+ * it yet, plus the index of the line being typed (-1 once done). With
+ * `enabled` false every line shows at once, with no typing and no sound.
+ */
+export function useTypedList(lines: string[], msPerChar: number, enabled: boolean): { shown: (string | null)[]; active: number } {
+    const SEP = "\u0000";
+    const full = lines.join(SEP);
+    const typed = useTypewriter(enabled ? full : "", msPerChar);
+    if (!enabled) return { shown: lines, active: -1 };
+    const parts = typed.split(SEP);
+    return {
+        shown: lines.map((_, i) => (i < parts.length ? parts[i] : null)),
+        active: typed.length < full.length ? parts.length - 1 : -1,
+    };
+}
+
 /** Progress-block counts of Figma "Loading Screen A1" → "A5". */
 export const PROGRESS_STEPS = [2, 5, 9, 13, 17] as const;
 

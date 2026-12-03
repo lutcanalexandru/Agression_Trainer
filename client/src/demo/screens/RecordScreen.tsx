@@ -16,7 +16,8 @@
 import { useEffect, useRef, useState } from "react";
 import { C } from "../theme.ts";
 import { abs, insetX, text } from "../layout.ts";
-import { Anchor, AppHeader, Box, ActionButton, Grid, Label, Marker, Screen, SessionFooter } from "../ui.tsx";
+import { Anchor, AppHeader, Box, ActionButton, Cursor, Grid, Label, Marker, Screen, SessionFooter } from "../ui.tsx";
+import { useTypedList } from "../hooks.ts";
 import recPlay from "../assets/figma/rec-play.svg";
 import recBracket from "../assets/figma/rec-bracket.png";
 import recCamera from "../assets/figma/rec-camera.svg";
@@ -44,6 +45,9 @@ const TIPS = [
     "Listen to the complaint and try to suggest a compromise.",
 ];
 
+/** Guidance lines then tips: typed out in this order on the first Record page. */
+const COLUMN_TEXT = [...GUIDANCE, ...TIPS];
+
 /** Decorative mic-level bars in the "Device checks" strip (x 962 → 1013, as in Figma). */
 /** Mic-level icon in the "Device checks" strip: 13 bars, 3 px wide, 3 px apart (heights in px). */
 const AUDIO_BARS = [4, 8, 14, 20, 12, 24, 16, 24, 12, 20, 14, 8, 4];
@@ -58,6 +62,9 @@ function formatTime(totalSeconds: number): string {
 const GUIDE_X = 1059;
 
 export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenProps) {
+    // First Record page only: the guidance and tips type out (approved); later
+    // ones show them at once, since the user has already read them.
+    const column = useTypedList(COLUMN_TEXT, 30, responseNumber === 1);
     const [mode, setMode] = useState<Mode>("idle");
     const [seconds, setSeconds] = useState(0);
     const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
@@ -213,10 +220,13 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
                 <Label x={1131} y={99} size={24} color={C.cream80}>RECORD YOUR RESPONSE</Label>
             </Anchor>
             <div style={{ position: "absolute", top: 159, ...insetX(GUIDE_X, 1440, 15, 6), display: "flex", flexDirection: "column", gap: 0 }}>
-                {GUIDANCE.map(g => (
+                {GUIDANCE.map((g, i) => column.shown[i] !== null && (
                     <div key={g} style={{ position: "relative", paddingLeft: 15 }}>
                         <span style={{ position: "absolute", left: 0, top: 5, width: 7, height: 19, background: C.cream80 }} />
-                        <p style={{ ...text(20, C.cream80), lineHeight: 1.55, whiteSpace: "normal" }}>{g}</p>
+                        <p style={{ ...text(20, C.cream80), lineHeight: 1.55, whiteSpace: "normal" }}>
+                            {column.shown[i]}
+                            {column.active === i && <Cursor w={8} h={18} />}
+                        </p>
                     </div>
                 ))}
             </div>
@@ -228,12 +238,18 @@ export function RecordScreen({ stream, responseNumber, onSubmit }: RecordScreenP
             </Anchor>
             <div style={{ ...abs(1081, 416, 334, 1), background: "rgba(105,15,35,0.27)" }} />
             <div style={{ position: "absolute", top: 409, ...insetX(GUIDE_X, 1440, 13, 6), display: "flex", flexDirection: "column", gap: 34 }}>
-                {TIPS.map(t => (
-                    <div key={t} style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
-                        <span style={{ ...text(32, C.cream90), lineHeight: "30px", width: 16, flex: "none" }}>♦</span>
-                        <p style={{ ...text(20, C.cream80), lineHeight: 1.74, whiteSpace: "normal" }}>{t}</p>
-                    </div>
-                ))}
+                {TIPS.map((t, j) => {
+                    const i = GUIDANCE.length + j;
+                    return column.shown[i] !== null && (
+                        <div key={t} style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
+                            <span style={{ ...text(32, C.cream90), lineHeight: "30px", width: 16, flex: "none" }}>♦</span>
+                            <p style={{ ...text(20, C.cream80), lineHeight: 1.74, whiteSpace: "normal" }}>
+                                {column.shown[i]}
+                                {column.active === i && <Cursor w={8} h={18} />}
+                            </p>
+                        </div>
+                    );
+                })}
             </div>
 
             {/* Controls: exact size; recording buttons at the left, Submit centred under the column */}
