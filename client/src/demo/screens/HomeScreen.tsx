@@ -118,18 +118,19 @@ function CameraPopup({ onCancel, onAccept }: { onCancel: () => void; onAccept: (
                  style={{ position: "absolute", left: sxOff(74, 44), top: 26, width: "calc(919px * var(--kx, 1) - 88px)", height: 35 }} />
             <img src={popupBarRight} alt="" width={44} height={35} style={{ position: "absolute", left: sxOff(993, -44), top: 26, width: 44, height: 35 }} />
             <img src={popupWarning} alt="" style={{ position: "absolute", left: "calc(50% - 65px)", top: 61, width: 130, height: 114, objectFit: "contain", opacity: 0.8 }} />
-            {/* Question at 28 px (Figma 32; slightly smaller, user request). */}
-            <p style={{ ...abs(536.5 - 3 - 459.5, 183, 919, 107), ...text(28, C.white), whiteSpace: "pre-wrap", textAlign: "center" }}>
+            {/* Question at 28 px (Figma 32; slightly smaller, user request), in the
+                app's cream #EEEECC like the rest of the text (user request; Figma white). */}
+            <p style={{ ...abs(536.5 - 3 - 459.5, 183, 919, 107), ...text(28, C.cream), whiteSpace: "pre-wrap", textAlign: "center" }}>
                 {question}
                 {question.length < POPUP_TEXT.length && <Cursor w={12} h={26} />}
             </p>
             <ConsoleButton
                 x={210} y={318} w={259} h={66} label="Not yet." onClick={onCancel}
-                border={2} bg={C.bg} labelColor={C.white} marker={{ x: 17, w: 15, h: 35 }}
+                border={2} bg={C.bg} labelColor={C.cream} marker={{ x: 17, w: 15, h: 35 }}
             />
             <ConsoleButton
                 x={599} y={318} w={259} h={66} label="Yes." onClick={onAccept}
-                border={2} bg={C.bg} labelColor={C.white} marker={{ x: 17, w: 15, h: 35 }}
+                border={2} bg={C.bg} labelColor={C.cream} marker={{ x: 17, w: 15, h: 35 }}
             />
         </div>
     );
