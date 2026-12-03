@@ -28,6 +28,7 @@ import type { FaceMediaInfo } from "../faceVideos.ts";
 import { getGifDurationMs } from "../gifDuration.ts";
 import { GifPlayer } from "../GifPlayer.tsx";
 import { LiveWaveform } from "../LiveWaveform.tsx";
+import { setVideoPlaying } from "../typingSound.ts";
 import { RewindLoadingScreen } from "./LoadingScreens.tsx";
 import rewindIcon from "../assets/figma/rewind-icon.png";
 import hudTerrain from "../assets/figma/hud-terrain.png";
@@ -54,6 +55,8 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
     }
 
     const large = videoNumber === 1;
+    // Sound-wave drama (approved): 0 for Neutral … 1 for Livid.
+    const waveIntensity = (face.level - 1) / 4;
     const L = large ? LARGE : STANDARD;
 
     return (
@@ -95,9 +98,9 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
             <Box {...L.transcriptBox} border={2} color={C.cream60} />
             <Transcript key={playKey} text={face.transcript} x={L.transcriptTextX} y={L.transcriptTextY} w={L.transcriptTextW} size={L.transcriptSize} />
 
-            {large ? <RequirementsPanel analyser={analyser} /> : <HudPanels analyser={analyser} />}
-            {/* Video 1: CURRENT STATS next to the transcript, empty: no response recorded yet (approved) */}
-            {large && <CurrentStats x0={LARGE_STATS_X} />}
+            {large
+                ? <RequirementsPanel analyser={analyser} intensity={waveIntensity} />
+                : <HudPanels analyser={analyser} intensity={waveIntensity} />}
 
             {/* Own Figma size; same centre point as the main button on every other page */}
             <ActionButton
@@ -119,25 +122,29 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
  * that area (about 92 % of its width, 4 % margins), so the grid shows around it.
  */
 const LARGE_SPLIT = 864;
-/**
- * Video 1's CURRENT STATS section (approved): same width as on Videos 2–4 (277),
- * at the right end of the video area's bottom row, so the transcript ends at 587.
- */
+/** Width of the CURRENT STATS section (Videos 2–4). */
 const STATS_W = 277;
-const LARGE_STATS_X = LARGE_SPLIT - STATS_W;
+/** Face size inside the video window: slightly smaller than the window (approved). */
+const FACE_SCALE = 0.96;
+/**
+ * Video 1's video window, slightly slimmer than before (approved): 740 wide
+ * (was 792), still centred in the 0 → 864 video area, so the grid shows a
+ * little more on each side. The replay button stays on its bottom-right corner.
+ */
+const LARGE_WINDOW = { x: (LARGE_SPLIT - 740) / 2, y: 125, w: 740, h: 557 };
 const LARGE = {
     status: { markerX: 1132, textX: 1172, y: 24 },
     grid: { x: 0, y: 88, w: LARGE_SPLIT, h: 633, cellW: 51.2, cellH: 45.125, line: 2, color: C.grid },
-    window: { x: 36, y: 125, w: 792, h: 557 },
-    rewind: { x: 717, y: 629 },
-    transcriptBars: [{ x: 0, y: 721, w: LARGE_STATS_X, h: 54, border: 1 }],
-    transcriptTitleX: 186,
-    transcriptBox: { x: 0, y: 775, w: LARGE_STATS_X, h: 199 },
-    // 24 px like Videos 2–4 (approved): the transcript is narrower now that CURRENT
-    // STATS sits next to it, and the longest (Livid) text still fits without scrolling.
-    transcriptTextX: 45, transcriptTextY: 810, transcriptTextW: LARGE_STATS_X - 47, transcriptSize: 24,
-    /** Centre of the transcript area (transcript title). */
-    leftCenter: LARGE_STATS_X / 2,
+    window: LARGE_WINDOW,
+    rewind: { x: LARGE_WINDOW.x + LARGE_WINDOW.w - 111, y: 629 },
+    // Full-width transcript again: CURRENT STATS was removed from Video 1 (approved).
+    transcriptBars: [{ x: 0, y: 721, w: LARGE_SPLIT, h: 54, border: 1 }],
+    transcriptTitleX: 325,
+    transcriptBox: { x: 0, y: 775, w: LARGE_SPLIT - 1, h: 199 },
+    // 28 px (approved) so the longest (Livid) text fits the transcript box.
+    transcriptTextX: 45, transcriptTextY: 835, transcriptTextW: 800, transcriptSize: 28,
+    /** Centre of the video area (transcript title). */
+    leftCenter: 432,
     /** Header status: centred at 3/5 of the Requirements column's width (864 + 0.6 × 576). */
     statusCenter: LARGE_SPLIT + 0.6 * (1440 - LARGE_SPLIT),
 };
@@ -185,6 +192,12 @@ function FaceMedia({ face, onEnded, onAnalyser }: {
     useEffect(() => { endedRef.current = onEnded; }, [onEnded]);
     const [failed, setFailed] = useState(false);
     const [talking, setTalking] = useState(true);
+
+    // Typing clicks stay silent while the face is talking (approved).
+    useEffect(() => {
+        setVideoPlaying(talking && !failed && face.visual !== null);
+        return () => setVideoPlaying(false);
+    }, [talking, failed, face.visual]);
 
     const visual = face.visual;
 
@@ -274,8 +287,9 @@ function FaceMedia({ face, onEnded, onAnalyser }: {
                     onError={() => { setFailed(true); finish(); }}
                     style={{
                         width: "100%", height: "100%", objectFit: "contain", display: "block",
-                        // 8% bigger inside the window (the GIF has empty space around the face).
-                        transform: "scale(1.08)", transformOrigin: "50% 60%",
+                        // 4% smaller than the window (approved): the whole face, including the
+                        // top of the head and the chin, stays inside the frame with a small margin.
+                        transform: `scale(${FACE_SCALE})`, transformOrigin: "50% 50%",
                     }}
                 />
                 {face.audio && (
@@ -336,7 +350,7 @@ function Transcript({ text: full, x, y, w, size }: { text: string; x: number; y:
 }
 
 /** Page 1 right column: Requirements (40 % of the page) + live VOLUME LEVELS wave. */
-function RequirementsPanel({ analyser }: { analyser: AnalyserNode | null }) {
+function RequirementsPanel({ analyser, intensity }: { analyser: AnalyserNode | null; intensity: number }) {
     const x0 = LARGE_SPLIT;
     const items = [
         "Watch the video to get the context of the aggressive encounter to get the details",
@@ -369,7 +383,7 @@ function RequirementsPanel({ analyser }: { analyser: AnalyserNode | null }) {
                 <Label x={x0 + 70} y={603} size={24}>VOLUME LEVELS</Label>
             </Anchor>
             <div style={hudSlot(x0, 1440, 644, 190)}>
-                <LiveWaveform analyser={analyser} />
+                <LiveWaveform analyser={analyser} intensity={intensity} />
             </div>
         </>
     );
@@ -385,7 +399,7 @@ function hudSlot(x0: number, x1: number, y: number, h: number): React.CSSPropert
 const SPHERE_ZOOM = 4000 / 3022;
 
 /** Pages 2–4 right column (decorative HUD panels from the prototype). */
-function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
+function HudPanels({ analyser, intensity }: { analyser: AnalyserNode | null; intensity: number }) {
     return (
         <>
             <Box x={730} y={88} w={395} h={343} border={2} color={C.cream80} />
@@ -410,7 +424,7 @@ function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
             </Anchor>
             {/* Live sound wave of the voice clip (approved) */}
             <div style={hudSlot(730, 1440, 494, 227)}>
-                <LiveWaveform analyser={analyser} />
+                <LiveWaveform analyser={analyser} intensity={intensity} />
             </div>
 
             <CurrentStats x0={730} showBars />
@@ -420,8 +434,8 @@ function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
 
 /**
  * CURRENT STATS: title bar (y 721) and box (y 775 → 974), STATS_W wide, from x0.
- * `showBars` draws the cream stat blocks (Videos 2–4). Video 1 leaves them out:
- * no response has been recorded yet at that point (approved).
+ * `showBars` draws the cream stat blocks. Used on Videos 2–4 (Video 1 has no
+ * CURRENT STATS section: removed again, approved).
  */
 function CurrentStats({ x0, showBars = false }: { x0: number; showBars?: boolean }) {
     const bar = (dx: number, y: number, h = 26) => <Marker key={`${dx}-${y}`} x={x0 + dx} y={y} w={12} h={h} color={C.cream80} />;

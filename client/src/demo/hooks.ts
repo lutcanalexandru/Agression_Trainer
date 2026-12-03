@@ -3,6 +3,7 @@
 // =============================================================================
 
 import { useEffect, useRef, useState } from "react";
+import { playTypeClick } from "./typingSound.ts";
 
 /**
  * Reveals `full` one character at a time. If `full` grows while typing (for
@@ -26,7 +27,12 @@ export function useTypewriter(full: string, msPerChar = 28, onDone?: () => void)
             if (full.length > 0) doneRef.current?.();
             return;
         }
-        const id = setTimeout(() => setTyping(t => ({ ...t, count: Math.min(t.count + 1, t.source.length) })), msPerChar);
+        const id = setTimeout(() => {
+            // Old-school console click for each visible character typed (approved).
+            const next = full[count];
+            if (next !== undefined && next.trim() !== "" && next !== "\u0000") playTypeClick();
+            setTyping(t => ({ ...t, count: Math.min(t.count + 1, t.source.length) }));
+        }, msPerChar);
         return () => clearTimeout(id);
     }, [count, full, msPerChar]);
 

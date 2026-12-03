@@ -14,6 +14,9 @@
 //     dashes; only the middle part reacts. The same frequency range is packed
 //     into fewer dashes, so neighbouring dashes differ more (sharper contrast).
 //   • Silence (or no clip) = a flat, static dotted line.
+//   • Drama (approved): for clips above Neutral, `intensity` (0 Neutral … 1
+//     Livid) inflates the shown level and makes the dashes jump more
+//     erratically. Neutral (0) is the plain, true-to-volume wave.
 //
 // `analyser` comes from FaceMedia (VideoScreen.tsx), which routes the voice
 // clip through the Web Audio API. With no analyser the line stays flat.
@@ -41,16 +44,26 @@ const STATIC_EDGE = 0.15;
 /** Smoothing per frame: dashes rise quickly and fall back more slowly. */
 const RISE = 0.55;
 const FALL = 0.18;
+/** At full intensity (Livid): volume boost exponent, per-dash jitter and spike chance. */
+const MAX_BOOST = 1.6;
+const MAX_JITTER = 0.55;
+const MAX_SPIKE = 0.06;
+/** How often each dash picks a new random jitter, in ms (jumps rather than shimmer). */
+const JITTER_MS = 70;
 
 interface LiveWaveformProps {
     analyser: AnalyserNode | null;
+    /** 0 (Neutral, true volume) … 1 (Livid, most inflated and erratic). */
+    intensity?: number;
     style?: CSSProperties;
 }
 
-export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
+export function LiveWaveform({ analyser, intensity = 0, style }: LiveWaveformProps) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const analyserRef = useRef(analyser);
     useEffect(() => { analyserRef.current = analyser; }, [analyser]);
+    const intensityRef = useRef(intensity);
+    useEffect(() => { intensityRef.current = Math.min(1, Math.max(0, intensity)); }, [intensity]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -58,12 +71,15 @@ export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
         if (!canvas || !ctx) return;
 
         let heights: number[] = [];
+        let jitter: number[] = [];
+        let lastJitter = 0;
         let raf = 0;
         let wave: Float32Array<ArrayBuffer> | null = null;
         let spectrum: Uint8Array<ArrayBuffer> | null = null;
 
-        const draw = () => {
+        const draw = (now: number) => {
             raf = requestAnimationFrame(draw);
+            const drama = intensityRef.current;
 
             // Match the canvas to its on-screen size (the stage is CSS-scaled).
             const rect = canvas.getBoundingClientRect();
@@ -75,6 +91,7 @@ export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
             const step = (BAR_W + BAR_GAP) * dpr;
             const count = Math.max(1, Math.floor(w / step));
             if (heights.length !== count) heights = new Array<number>(count).fill(MIN_LEVEL);
+            if (jitter.length !== count) jitter = new Array<number>(count).fill(1);
 
             // 1. Volume of the playing clip (0 … 1).
             // 2. Shape: frequency energy per dash, relative to the strongest band (0 … 1).
@@ -93,6 +110,9 @@ export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
                 let sum = 0;
                 for (let i = 0; i < wave.length; i++) sum += wave[i] * wave[i];
                 volume = Math.min(1, Math.sqrt(sum / wave.length) / FULL_RMS);
+                // Inflate the shown level for angrier clips: a soft curve, so loud
+                // parts go near the top without every dash clipping flat.
+                if (drama > 0) volume = 1 - Math.pow(1 - volume, 1 + MAX_BOOST * drama);
 
                 const half = (last - first) / 2;
                 const centre = first + half;
@@ -113,11 +133,30 @@ export function LiveWaveform({ analyser, style }: LiveWaveformProps) {
                 for (let i = first; i < last; i++) shape[i] = Math.pow((shape[i] - floor) / range, SHAPE_CONTRAST);
             }
 
-            // Target height per dash = volume × its share; eased so dashes rise and drop smoothly.
+            // Erratic jumps for angrier clips: every JITTER_MS each dash gets a random
+            // factor around 1, and now and then a spike to the top.
+            if (drama > 0 && now - lastJitter >= JITTER_MS) {
+                lastJitter = now;
+                const spread = MAX_JITTER * drama;
+                for (let i = 0; i < count; i++) {
+                    jitter[i] = Math.random() < MAX_SPIKE * drama
+                        ? 1.8
+                        : 1 - spread + Math.random() * 2 * spread;
+                }
+            } else if (drama === 0) {
+                jitter.fill(1);
+            }
+
+            // Target height per dash = volume × its share × jitter; eased so dashes
+            // rise and drop smoothly (faster, i.e. jumpier, for angrier clips).
+            const rise = RISE + 0.3 * drama;
+            const fall = FALL + 0.2 * drama;
             for (let i = 0; i < count; i++) {
                 const active = i >= first && i < last;
-                const target = active ? Math.max(MIN_LEVEL, volume * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape[i])) : MIN_LEVEL;
-                const k = target > heights[i] ? RISE : FALL;
+                const target = active
+                    ? Math.max(MIN_LEVEL, Math.min(1, volume * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape[i]) * jitter[i]))
+                    : MIN_LEVEL;
+                const k = target > heights[i] ? rise : fall;
                 heights[i] += (target - heights[i]) * k;
             }
 
