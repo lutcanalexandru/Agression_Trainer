@@ -96,6 +96,8 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
             <Transcript key={playKey} text={face.transcript} x={L.transcriptTextX} y={L.transcriptTextY} w={L.transcriptTextW} size={L.transcriptSize} />
 
             {large ? <RequirementsPanel analyser={analyser} /> : <HudPanels analyser={analyser} />}
+            {/* Video 1: CURRENT STATS next to the transcript, empty: no response recorded yet (approved) */}
+            {large && <CurrentStats x0={LARGE_STATS_X} />}
 
             {/* Own Figma size; same centre point as the main button on every other page */}
             <ActionButton
@@ -117,18 +119,25 @@ export function VideoScreen({ clip, videoNumber, onRecord }: VideoScreenProps) {
  * that area (about 92 % of its width, 4 % margins), so the grid shows around it.
  */
 const LARGE_SPLIT = 864;
+/**
+ * Video 1's CURRENT STATS section (approved): same width as on Videos 2–4 (277),
+ * at the right end of the video area's bottom row, so the transcript ends at 587.
+ */
+const STATS_W = 277;
+const LARGE_STATS_X = LARGE_SPLIT - STATS_W;
 const LARGE = {
     status: { markerX: 1132, textX: 1172, y: 24 },
     grid: { x: 0, y: 88, w: LARGE_SPLIT, h: 633, cellW: 51.2, cellH: 45.125, line: 2, color: C.grid },
     window: { x: 36, y: 125, w: 792, h: 557 },
     rewind: { x: 717, y: 629 },
-    transcriptBars: [{ x: 0, y: 721, w: LARGE_SPLIT, h: 54, border: 1 }],
-    transcriptTitleX: 325,
-    transcriptBox: { x: 0, y: 775, w: LARGE_SPLIT - 1, h: 199 },
-    // 28 px (approved) so the longest (Livid) text fits the narrower transcript box.
-    transcriptTextX: 45, transcriptTextY: 835, transcriptTextW: 800, transcriptSize: 28,
-    /** Centre of the video area (transcript title). */
-    leftCenter: 432,
+    transcriptBars: [{ x: 0, y: 721, w: LARGE_STATS_X, h: 54, border: 1 }],
+    transcriptTitleX: 186,
+    transcriptBox: { x: 0, y: 775, w: LARGE_STATS_X, h: 199 },
+    // 24 px like Videos 2–4 (approved): the transcript is narrower now that CURRENT
+    // STATS sits next to it, and the longest (Livid) text still fits without scrolling.
+    transcriptTextX: 45, transcriptTextY: 810, transcriptTextW: LARGE_STATS_X - 47, transcriptSize: 24,
+    /** Centre of the transcript area (transcript title). */
+    leftCenter: LARGE_STATS_X / 2,
     /** Header status: centred at 3/5 of the Requirements column's width (864 + 0.6 × 576). */
     statusCenter: LARGE_SPLIT + 0.6 * (1440 - LARGE_SPLIT),
 };
@@ -138,8 +147,8 @@ const STANDARD = {
     grid: { x: 0, y: 88, w: 730, h: 633, cellW: 36.5, cellH: 45.125, line: 2, color: C.gridFaint },
     window: { x: 27, y: 111, w: 676, h: 586 },
     rewind: { x: 575, y: 631 },
-    // The CURRENT STATS title bar (second) has the same 2 px border as the other HUD sections.
-    transcriptBars: [{ x: 0, y: 721, w: 730, h: 54, border: 1 }, { x: 730, y: 721, w: 277, h: 54, border: 2 }],
+    // The CURRENT STATS title bar is drawn by CurrentStats.
+    transcriptBars: [{ x: 0, y: 721, w: 730, h: 54, border: 1 }],
     transcriptTitleX: 250,
     transcriptBox: { x: 0, y: 775, w: 730, h: 199 },
     // 24 px instead of Figma's 32 px so the longest (Livid) text fits the
@@ -377,12 +386,10 @@ const SPHERE_ZOOM = 4000 / 3022;
 
 /** Pages 2–4 right column (decorative HUD panels from the prototype). */
 function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
-    const bar = (x: number, y: number, h = 26) => <Marker key={`${x}-${y}`} x={x} y={y} w={12} h={h} color={C.cream80} />;
     return (
         <>
             <Box x={730} y={88} w={395} h={343} border={2} color={C.cream80} />
             <Box x={730} y={494} w={710} h={227} border={2} color={C.cream80} />
-            <Box x={730} y={775} w={277} h={199} border={2} color={C.cream80} />
             <Box x={1125} y={88} w={315} h={343} border={2} color={C.cream80} />
             <Box x={730} y={88} w={710} h={886} border={2} color={C.cream70} />
 
@@ -406,10 +413,26 @@ function HudPanels({ analyser }: { analyser: AnalyserNode | null }) {
                 <LiveWaveform analyser={analyser} />
             </div>
 
-            <Anchor at={730}>
-                <Marker x={751} y={734} w={15} h={30} />
-                <Label x={773} y={735} size={24}>CURRENT STATS:</Label>
-                {[bar(750, 796), bar(767, 796), bar(750, 840, 25), bar(767, 840, 25), bar(784, 840, 25), bar(750, 885), bar(750, 930)]}
+            <CurrentStats x0={730} showBars />
+        </>
+    );
+}
+
+/**
+ * CURRENT STATS: title bar (y 721) and box (y 775 → 974), STATS_W wide, from x0.
+ * `showBars` draws the cream stat blocks (Videos 2–4). Video 1 leaves them out:
+ * no response has been recorded yet at that point (approved).
+ */
+function CurrentStats({ x0, showBars = false }: { x0: number; showBars?: boolean }) {
+    const bar = (dx: number, y: number, h = 26) => <Marker key={`${dx}-${y}`} x={x0 + dx} y={y} w={12} h={h} color={C.cream80} />;
+    return (
+        <>
+            <Box x={x0} y={721} w={STATS_W} h={54} border={2} color={C.cream60} />
+            <Box x={x0} y={775} w={STATS_W} h={199} border={2} color={C.cream80} />
+            <Anchor at={x0}>
+                <Marker x={x0 + 21} y={734} w={15} h={30} />
+                <Label x={x0 + 43} y={735} size={24}>CURRENT STATS:</Label>
+                {showBars && [bar(20, 796), bar(37, 796), bar(20, 840, 25), bar(37, 840, 25), bar(54, 840, 25), bar(20, 885), bar(20, 930)]}
             </Anchor>
         </>
     );

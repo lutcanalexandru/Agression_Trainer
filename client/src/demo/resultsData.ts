@@ -57,7 +57,19 @@ export const CRITERIA: Criterion[] = [
     },
 ];
 
-/** Splits AI advice into paragraphs for the breakdown panels. */
+/**
+ * Results page "Final Result Breakdown" — SAMPLE DATA: the text from the
+ * prototype (Figma component "Your Tone of Voice w...", final frame). It matches
+ * the sample scores above. Shown instead of the backend's AI feedback (approved).
+ */
+export const RESULT_BREAKDOWN: string[] = [
+    "Your Tone of Voice was effective enough to de-escalate the situation. Good Job!",
+    "Your Facial Expressions during the submitted answers were satisfactory.",
+    "Your Displayed Body Language could be perceived as hostile. Be aware of it!",
+    "Your Overall Effectiveness was Satisfactory.",
+];
+
+/** Splits AI advice into paragraphs for the breakdown panels (currently unused: see RESULT_BREAKDOWN). */
 export function adviceParagraphs(advice: string, highlights: string[]): string[] {
     const paras = advice
         .split(/\n\s*\n/)

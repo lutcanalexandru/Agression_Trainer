@@ -54,13 +54,6 @@ function mockClip(level: number, n: number): ClipData {
     } as unknown as ClipData;
 }
 
-/** Stand-in for the AI debrief the backend would send (MOCK). */
-const MOCK_DEBRIEF = [
-    "[MOCK FEEDBACK] You stayed calm during most of the encounter and acknowledged the customer's frustration.",
-    "Try to offer a concrete next step sooner — e.g. checking the order status together.",
-    "Turn 2: voice tension spiked",
-];
-
 // ─── URL-based navigation (keeps the page alive so audio can autoplay) ───────
 
 interface Route { page: string; params: URLSearchParams }
@@ -168,7 +161,7 @@ export function Preview() {
             screen = <ResultsLoadingScreen ready onDone={() => go("results")} />;
             break;
         case "results":
-            screen = <ResultsScreen breakdown={MOCK_DEBRIEF} onDetails={() => openDetails(0)} />;
+            screen = <ResultsScreen onDetails={() => openDetails(0)} />;
             break;
         case "details": {
             const index = Math.min(num("i", 1), 4) - 1;

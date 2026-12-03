@@ -31,7 +31,6 @@ import { useCapture } from "../hooks/useCapture.ts";
 import { useSession } from "../hooks/useSession.ts";
 import { Stage } from "./Stage.tsx";
 import { useStuckTimeout } from "./hooks.ts";
-import { adviceParagraphs } from "./resultsData.ts";
 import { HomeScreen } from "./screens/HomeScreen.tsx";
 import { VideoScreen } from "./screens/VideoScreen.tsx";
 import { RecordScreen } from "./screens/RecordScreen.tsx";
@@ -55,7 +54,6 @@ export function Demo() {
     const { capture, ready, videoRef } = useCapture();
 
     const [uiPhase, setUiPhase] = useState<UiPhase>("boot");
-    const [streamedAdvice, setStreamedAdvice] = useState("");
     const [finalMessage, setFinalMessage] = useState<SessionComplete | null>(null);
     const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
     const [cameraError, setCameraError] = useState<string | null>(null);
@@ -69,9 +67,6 @@ export function Demo() {
     const finalMessageRef = useRef<SessionComplete | null>(null);
 
     const handleMessage = (msg: ServerMessage) => {
-        if (msg.type === "feedback_token") {
-            setStreamedAdvice(prev => prev + msg.token);
-        }
         if (msg.type === "session_complete" && finalMessageRef.current === null) {
             finalMessageRef.current = msg;
             setFinalMessage(msg);
@@ -130,7 +125,6 @@ export function Demo() {
         disconnect();
         capture.stop();
         setLiveStream(null);
-        setStreamedAdvice("");
         setFinalMessage(null);
         finalMessageRef.current = null;
         setCameraError(null);
@@ -178,11 +172,6 @@ export function Demo() {
             if (!resultsShown) {
                 return <ResultsLoadingScreen ready={feedbackReady} onDone={() => setResultsShown(true)} />;
             }
-            const advice = finalMessage?.advice ?? streamedAdvice;
-            const debrief = advice || finalMessage
-                ? adviceParagraphs(advice, finalMessage?.highlights ?? [])
-                : ["AI FEEDBACK UNAVAILABLE."];
-
             if (review.page === "details") {
                 const allViewed = viewedDetails.every(Boolean);
                 return <DetailsScreen
@@ -193,7 +182,7 @@ export function Demo() {
                     onTryAgain={handleRestart}
                 />;
             }
-            return <ResultsScreen breakdown={debrief} onDetails={() => openDetails(0)} />;
+            return <ResultsScreen onDetails={() => openDetails(0)} />;
         }
 
         if (state === "error" || state === "dropped") {

@@ -4,7 +4,8 @@
 //   Your Results Chart     — one column per criterion (Tone of Voice, Facial
 //                            Expression, Body Language, Effectiveness), same
 //                            order and scores as the Raw Stats row (SAMPLE DATA).
-//   Final Result Breakdown — the AI debrief (advice + highlights), typed out.
+//   Final Result Breakdown — the prototype's text (SAMPLE DATA, RESULT_BREAKDOWN),
+//                            typed out; it replaces the AI feedback (approved).
 //   Raw Stats Performance  — the four criteria (SAMPLE DATA, see resultsData.ts).
 //   GET DETAILS >          — opens the Details pages.
 //
@@ -16,11 +17,9 @@ import { abs, insetX, sxOff, text } from "../layout.ts";
 import {
     Anchor, AppHeader, Box, ActionButton, FingerprintPanel, Grid, Label, Marker, Screen, SessionFooter, TypedParagraphs,
 } from "../ui.tsx";
-import { CRITERIA } from "../resultsData.ts";
+import { CRITERIA, RESULT_BREAKDOWN } from "../resultsData.ts";
 
 interface ResultsScreenProps {
-    /** AI debrief split into paragraphs. */
-    breakdown: string[];
     onDetails: () => void;
 }
 
@@ -33,10 +32,10 @@ const COL_W = 78;
 const COLUMNS = [100, 276.5, 454, 632].map(centre => ({ x: centre - COL_W / 2, w: COL_W }));
 const COL_Y = 188;
 const COL_H = 492;
-const CELL_H = (COL_H - 4) / 10;
-/** Column outline width, cell divider width (Figma). */
-const COL_BORDER = 2;
-const DIVIDER = 2;
+/** Column outline and cell divider width: 3 px, a bit thicker than Figma's 2 (approved). */
+const COL_BORDER = 3;
+const DIVIDER = 3;
+const CELL_H = (COL_H - 2 * COL_BORDER) / 10;
 /**
  * Empty space between a grade block and its cell's outline: the same on all
  * four sides and in every column (approved). Exact pixels: it does not stretch
@@ -58,7 +57,7 @@ function segmentColor(level: number): string {
     return C.seg5;
 }
 
-export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
+export function ResultsScreen({ onDetails }: ResultsScreenProps) {
     return (
         <Screen>
             <AppHeader status="REVIEW YOUR RESULTS" statusMarkerX={1052} statusTextX={1088} statusY={27} statusCenter={1085} />
@@ -118,7 +117,7 @@ export function ResultsScreen({ breakdown, onDetails }: ResultsScreenProps) {
             </Anchor>
             <Box x={730} y={88} w={710} h={886} border={2} color={C.cream70} />
             <div className="at-scroll" style={{ position: "absolute", top: 192, height: 515, ...insetX(730, 1440, 35, 15), overflowY: "auto", paddingLeft: 21, boxSizing: "border-box" }}>
-                <TypedParagraphs paragraphs={breakdown} size={24} markerW={11} markerH={29} gap={30} />
+                <TypedParagraphs paragraphs={RESULT_BREAKDOWN} size={24} markerW={11} markerH={29} gap={30} />
             </div>
 
             {/* ── Details call-to-action ─────────────────────────────────── */}
@@ -144,12 +143,17 @@ function ChartColumn({ x, w, level }: { x: number; w: number; level: number }) {
     const cells = Array.from({ length: 10 }, (_, i) => 10 - i); // 10 at the top … 1 at the bottom
     return (
         <>
-            <Box x={x} y={COL_Y} w={w} h={COL_H} border={2} color={C.cream60} bg={C.bg} />
+            <Box x={x} y={COL_Y} w={w} h={COL_H} border={COL_BORDER} color={C.cream60} bg={C.bg} />
             {cells.map((lvl, row) => {
-                const cellTop = COL_Y + 2 + row * CELL_H;
+                const cellTop = COL_Y + COL_BORDER + row * CELL_H;
                 return (
                     <div key={lvl}>
-                        {row > 0 && <div style={{ ...abs(x + 1, cellTop - 1, w - 2, 2), background: C.cream60 }} />}
+                        {/* Divider between cells: spans the column's inside, DIVIDER thick */}
+                        {row > 0 && <div style={{
+                            position: "absolute", left: sxOff(x, COL_BORDER),
+                            width: `calc(${w}px * var(--kx, 1) - ${2 * COL_BORDER}px)`,
+                            top: cellTop - DIVIDER / 2, height: DIVIDER, background: C.cream60,
+                        }} />}
                         {/* Grade block: fills the cell's inside minus SEG_PAD on every side */}
                         {lvl <= level && (
                             <div style={{
