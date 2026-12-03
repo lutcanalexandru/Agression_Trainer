@@ -9,9 +9,9 @@
 // typing stops. When typing starts again, the clip carries on from where it
 // stopped, so each line doesn't open with the same keystrokes.
 //
-// Adjusted as asked: played lower (PITCH 0.8 ≈ 4 semitones down; slowing the
-// clip is what lowers it, so its rhythm is 20 % slower too) and at 80 % of the
-// clip's own volume (VOLUME 0.8).
+// Adjusted as asked: played lower (PITCH 0.7 ≈ 6 semitones down; slowing the
+// clip is what lowers it, so its rhythm is 30 % slower too), with its sharpest
+// highs softened (DARKEN_HZ), and at 65 % of the clip's own volume (VOLUME).
 //
 // If the clip can't be loaded, a soft synthesised "bip" per character is
 // played instead (scheduleBlip, the previous sound).
@@ -27,10 +27,12 @@
 
 import clipUrl from "./assets/faces/Digital Typing Sound Effect.mp3?url";
 
-/** Loudness: 80 % of the clip's own volume (user request). */
-const VOLUME = 0.8;
-/** Playback rate: below 1 lowers the pitch (0.8 ≈ 4 semitones lower, user request). */
-const PITCH = 0.8;
+/** Loudness: 65 % of the clip's own volume (user request: 80 %, then "a bit quieter"). */
+const VOLUME = 0.65;
+/** Playback rate: below 1 lowers the pitch (0.7 ≈ 6 semitones lower; was 0.8, user request). */
+const PITCH = 0.7;
+/** Gentle low-pass, in Hz: takes the edge off the highest frequencies so it sounds less high-pitched. */
+const DARKEN_HZ = 3500;
 /**
  * The part of the clip that loops, in seconds of the original file: the first
  * 8 seconds, trimmed to the short silences at either end so the loop joins
@@ -131,7 +133,11 @@ function startLoop(c: AudioContext, buffer: AudioBuffer): void {
     const gain = c.createGain();
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(VOLUME, now + FADE_IN_S);
-    source.connect(gain).connect(c.destination);
+    const darken = c.createBiquadFilter();
+    darken.type = "lowpass";
+    darken.frequency.value = DARKEN_HZ;
+    darken.Q.value = 0.5;
+    source.connect(darken).connect(gain).connect(c.destination);
 
     source.start(now, resumeAt);
     loop = { source, gain, startedAt: now, offset: resumeAt };
